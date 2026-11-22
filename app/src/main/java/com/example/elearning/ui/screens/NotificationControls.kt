@@ -1,5 +1,11 @@
 package com.example.elearning.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.PersistableBundle
+import com.example.elearning.data.remote.awaitValue
+import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.CancellationException
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -74,6 +80,24 @@ internal fun NotificationProfileControls() {
 
     if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
         val scope = rememberCoroutineScope()
+        OutlinedButton(onClick = {
+            scope.launch {
+                val status = try {
+                    val token = FirebaseMessaging.getInstance().token.awaitValue()
+                    val clip = ClipData.newPlainText("FCM", token)
+                    clip.description.extras = PersistableBundle().apply {
+                        putBoolean("android.content.extra.IS_SENSITIVE", true)
+                    }
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                    R.string.fcm_copied
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    R.string.fcm_copy_failed
+                }
+                Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
+            }
+        }) { Text(stringResource(R.string.fcm_copy)) }
         OutlinedButton(onClick = {
             scope.launch {
                 val repository = (context.applicationContext as ElearningApp).container.courseRepository

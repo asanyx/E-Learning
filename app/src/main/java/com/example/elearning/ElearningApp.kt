@@ -1,5 +1,7 @@
 package com.example.elearning
 
+import com.example.elearning.notifications.MessagingTopics
+import com.example.elearning.notifications.syncMaterialTopic
 import com.example.elearning.notifications.NotificationChannels
 import com.example.elearning.data.network.ConnectivityNetworkMonitor
 import android.app.Application
@@ -61,6 +63,9 @@ class ElearningApp : Application() {
     override fun onCreate() {
         super.onCreate()
         NotificationChannels.create(this)
+        container.applicationScope.launch {
+            syncMaterialTopic(container.authRepository.currentUser.map { it?.uid }, MessagingTopics)
+        }
         container.applicationScope.launch {
             container.authRepository.currentUser.map { it?.uid }.distinctUntilChanged().collectLatest { uid ->
                 if (uid != null) container.quizResultSyncer.syncAll(uid)

@@ -10,6 +10,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.example.elearning.domain.notifications.MAX_TITLE_LENGTH
+import com.example.elearning.domain.notifications.MAX_BODY_LENGTH
 import com.example.elearning.domain.notifications.truncate
 import com.example.platformaELearningowa.MainActivity
 import com.example.platformaELearningowa.R
@@ -34,8 +36,8 @@ class NotificationHelper(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(context, NotificationChannels.NEW_MATERIALS)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(truncate(title, 100))
-            .setContentText(truncate(body, 500))
+            .setContentTitle(truncate(title, MAX_TITLE_LENGTH))
+            .setContentText(truncate(body, MAX_BODY_LENGTH))
             .setContentIntent(pending)
             .setAutoCancel(true)
             .build()
