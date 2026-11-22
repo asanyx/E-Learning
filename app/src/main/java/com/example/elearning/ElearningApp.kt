@@ -1,5 +1,6 @@
 package com.example.elearning
 
+import com.example.elearning.notifications.NotificationChannels
 import com.example.elearning.data.network.ConnectivityNetworkMonitor
 import android.app.Application
 import android.util.Log
@@ -59,6 +60,7 @@ class ElearningApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        NotificationChannels.create(this)
         container.applicationScope.launch {
             container.authRepository.currentUser.map { it?.uid }.distinctUntilChanged().collectLatest { uid ->
                 if (uid != null) container.quizResultSyncer.syncAll(uid)

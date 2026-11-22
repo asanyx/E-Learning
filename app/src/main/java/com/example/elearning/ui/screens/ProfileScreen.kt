@@ -55,6 +55,7 @@ fun ProfileScreen(
                 }
                 Text(stringResource(R.string.profile_save))
             }
+            NotificationProfileControls()
             OutlinedButton(onClick = onSignOut, enabled = !isLoading) {
                 Text(stringResource(R.string.profile_sign_out))
             }

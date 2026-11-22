@@ -1,5 +1,8 @@
 package com.example.elearning.ui.navigation
 
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import com.example.elearning.ui.screens.NotificationPermissionPrompt
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import com.example.elearning.ui.screens.OfflineBanner
@@ -41,7 +44,7 @@ import com.example.elearning.ui.screens.ProgressScreen
 import com.example.elearning.ui.screens.ProfileScreen
 
 @Composable
-fun AppNavHost() {
+fun AppNavHost(pendingCourseId: StateFlow<String?>, consumeCourseId: (String) -> Unit) {
     val container = (LocalContext.current.applicationContext as ElearningApp).container
     val factory = remember { AuthViewModel.Factory(container.authRepository) }
     val auth: AuthViewModel = viewModel(factory = factory)
@@ -71,6 +74,24 @@ fun AppNavHost() {
         }
     }
 
+    val pendingId by pendingCourseId.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingId, state.user?.uid, route) {
+        val id = pendingId ?: return@LaunchedEffect
+        if (state.user == null) {
+            consumeCourseId(id)
+            return@LaunchedEffect
+        }
+        if (route == null || isAuthRoute) return@LaunchedEffect
+        val course = container.courseRepository.observeCourse(id).first()
+        if (pendingCourseId.value != id || auth.uiState.value.user == null) return@LaunchedEffect
+        nav.navigate(Routes.CourseList) {
+            popUpTo(nav.graph.id)
+            launchSingleTop = true
+        }
+        if (course != null) nav.navigate(Routes.course(id)) { launchSingleTop = true }
+        consumeCourseId(id)
+    }
+
     val online by container.networkMonitor.isOnline.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         AnimatedVisibility(visible = state.user != null && !isAuthRoute && !online) {
@@ -92,6 +113,9 @@ fun AppNavHost() {
                 )
             }
             composable(Routes.CourseList) {
+                if (state.user != null && pendingId == null && route == Routes.CourseList) {
+                    NotificationPermissionPrompt()
+                }
                 val courses: CourseListViewModel = viewModel(factory = remember {
                     CourseListViewModel.Factory(container.courseRepository)
                 })
