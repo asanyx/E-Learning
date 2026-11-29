@@ -20,7 +20,7 @@ internal fun OfflineBanner() {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(painterResource(android.R.drawable.ic_dialog_alert), stringResource(R.string.offline_icon),
+            Icon(painterResource(android.R.drawable.ic_dialog_alert), null,
                 modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.offline_banner), style = MaterialTheme.typography.bodySmall)
         }

@@ -63,10 +63,7 @@ fun MaterialScreen(
             }
             when {
                 uiState.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
-                uiState.loadError -> {
-                    Text(stringResource(R.string.load_material_error))
-                    TextButton(onClick = onReload) { Text(stringResource(R.string.retry_download)) }
-                }
+                uiState.loadError -> ErrorState(stringResource(R.string.load_material_error), onReload)
                 uiState.notFound -> Text(stringResource(R.string.material_missing))
                 material != null -> {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -95,6 +92,14 @@ fun MaterialScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun ErrorState(message: String, onRetry: () -> Unit) {
+    Column {
+        Text(message)
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.retry_download)) }
     }
 }
 
@@ -131,7 +136,7 @@ private fun OfflineSection(
         is DownloadState.Downloaded -> {
             val available = stringResource(R.string.detail_downloaded)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_detail_downloaded), available)
+                Icon(painterResource(R.drawable.ic_detail_downloaded), null)
                 Text(available, Modifier.padding(start = 8.dp))
             }
             var confirm by rememberSaveable { mutableStateOf(false) }

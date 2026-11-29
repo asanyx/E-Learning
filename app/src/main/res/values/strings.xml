@@ -126,6 +126,7 @@
     <string name="notification_test">Wyślij testowe powiadomienie</string>
     <string name="notification_test_title">Nowy materiał</string>
     <string name="notification_test_body">Nowy materiał w kursie %1$s</string>
+    <string name="fcm_clip_label">FCM</string>
     <string name="fcm_copy">Skopiuj token FCM</string>
     <string name="fcm_copied">Skopiowano token</string>
     <string name="fcm_copy_failed">Nie udało się skopiować tokenu</string>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -75,7 +76,7 @@ fun QuizResultScreen(
 private fun ResultStatus(correct: Boolean, label: String) {
     val color = if (correct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(painterResource(if (correct) R.drawable.ic_quiz_check else R.drawable.ic_clear_search), null, tint = color)
+        Icon(painterResource(if (correct) R.drawable.ic_quiz_check else R.drawable.ic_clear_search), null, modifier = Modifier.testTag(if (correct) "status-check" else "status-cross"), tint = color)
         Text(label, color = color, style = MaterialTheme.typography.titleSmall)
     }
 }

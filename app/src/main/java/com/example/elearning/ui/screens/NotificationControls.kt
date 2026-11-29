@@ -84,7 +84,7 @@ internal fun NotificationProfileControls() {
             scope.launch {
                 val status = try {
                     val token = FirebaseMessaging.getInstance().token.awaitValue()
-                    val clip = ClipData.newPlainText("FCM", token)
+                    val clip = ClipData.newPlainText(context.getString(R.string.fcm_clip_label), token)
                     clip.description.extras = PersistableBundle().apply {
                         putBoolean("android.content.extra.IS_SENSITIVE", true)
                     }
