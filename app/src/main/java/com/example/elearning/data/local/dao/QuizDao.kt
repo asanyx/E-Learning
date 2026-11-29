@@ -1,8 +1,7 @@
 package com.example.elearning.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
+import androidx.room.Upsert
 import androidx.room.Query
 import com.example.elearning.data.local.entity.QuestionEntity
 import com.example.elearning.data.local.entity.QuizEntity
@@ -22,9 +21,18 @@ interface QuizDao {
     @Query("SELECT * FROM questions WHERE quizId = :quizId ORDER BY id")
     suspend fun getQuestions(quizId: String): List<QuestionEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertQuizzes(list: List<QuizEntity>): List<Long>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertQuestions(list: List<QuestionEntity>): List<Long>
+
+    @Query("DELETE FROM quizzes WHERE id IN (:ids)")
+    suspend fun deleteQuizzes(ids: List<String>): Int
+
+    @Query("DELETE FROM questions WHERE id IN (:ids)")
+    suspend fun deleteQuestions(ids: List<String>): Int
+
+    @Query("SELECT * FROM questions")
+    suspend fun allQuestions(): List<QuestionEntity>
 }

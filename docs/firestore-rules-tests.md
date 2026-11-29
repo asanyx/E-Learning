@@ -21,4 +21,20 @@ Przy zapisie wprowadź pola z kolumny JSON. Liczby całkowite, w tym czas w mili
 | Czas zapisany jako tekst | `/users/anna/quizResults/q1_1700000000000` | `create` | anna | `{"quizId":"q1","correctCount":3,"total":5,"percent":60,"passed":true,"completedAt":"1700000000000"}` | **Deny** |
 | Czas równy zero | `/users/anna/quizResults/q1_0` | `create` | anna | `{"quizId":"q1","correctCount":3,"total":5,"percent":60,"passed":true,"completedAt":0}` | **Deny** |
 | Usunięcie własnego wyniku | `/users/anna/quizResults/q1_1700000000000` | `delete` | anna | — | **Deny** |
-| Odczyt z innej kolekcji | `/courses/x` | `get` | anna | — | **Deny** |
+| Odczyt z nieznanej kolekcji | `/private/x` | `get` | anna | — | **Deny** |
+
+## Katalog
+
+W symulacji użyj UID wpisanego w isAdmin() jako „admin”. Użyj przykładów z [opisu katalogu](firestore-catalog.md). Powtórz również powyższe przypadki quizResults.
+
+| Ścieżka | Operacja | UID | Dane lub zmiana | Wynik |
+|---|---|---|---|---|
+| /courses/kotlin | get | anna | — | Allow |
+| /courses/kotlin | get | brak | — | Deny |
+| /courses/kotlin | create | anna | Przykładowy kurs | Deny |
+| /courses/kotlin | create | admin | Przykładowy kurs | Allow |
+| /materials/skrypt | create | admin | Przykładowy PDF, type ustawione na EXE | Deny |
+| /materials/skrypt | update | admin | Przykładowy PDF z dodatkowym polem extra=true | Deny |
+| /materials/skrypt | delete | admin | — | Allow |
+| /materials/skrypt | delete | anna | — | Deny |
+| /private/x | get | admin | — | Deny |

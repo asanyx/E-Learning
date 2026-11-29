@@ -1,6 +1,13 @@
 package com.example.elearning.ui.navigation
 
-import kotlinx.coroutines.flow.StateFlow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.res.stringResource
+import com.example.elearning.domain.notifications.DeepLinkAction
+import com.example.elearning.domain.notifications.resolveDeepLink
+import com.example.elearning.ui.viewmodel.DeepLinkViewModel
+import com.example.platformaELearningowa.R
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import com.example.elearning.ui.screens.NotificationPermissionPrompt
 import androidx.compose.animation.AnimatedVisibility
@@ -44,7 +51,7 @@ import com.example.elearning.ui.screens.ProgressScreen
 import com.example.elearning.ui.screens.ProfileScreen
 
 @Composable
-fun AppNavHost(pendingCourseId: StateFlow<String?>, consumeCourseId: (String) -> Unit) {
+fun AppNavHost(deepLinks: DeepLinkViewModel) {
     val container = (LocalContext.current.applicationContext as ElearningApp).container
     val factory = remember { AuthViewModel.Factory(container.authRepository) }
     val auth: AuthViewModel = viewModel(factory = factory)
@@ -74,22 +81,28 @@ fun AppNavHost(pendingCourseId: StateFlow<String?>, consumeCourseId: (String) ->
         }
     }
 
-    val pendingId by pendingCourseId.collectAsStateWithLifecycle()
+    val pendingId by deepLinks.pendingCourseId.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val unavailable = stringResource(R.string.course_unavailable)
     LaunchedEffect(pendingId, state.user?.uid, route) {
         val id = pendingId ?: return@LaunchedEffect
-        if (state.user == null) {
-            consumeCourseId(id)
-            return@LaunchedEffect
-        }
         if (route == null || isAuthRoute) return@LaunchedEffect
-        val course = container.courseRepository.observeCourse(id).first()
-        if (pendingCourseId.value != id || auth.uiState.value.user == null) return@LaunchedEffect
+        val uid = state.user?.uid
+        val exists = uid != null && container.courseRepository.observeCourse(id).first() != null
+        if (deepLinks.pendingCourseId.value != id || auth.uiState.value.user?.uid != uid) return@LaunchedEffect
+        val action = resolveDeepLink(id, uid != null, exists)
+        if (action == DeepLinkAction.WaitForLogin || action == DeepLinkAction.None) return@LaunchedEffect
         nav.navigate(Routes.CourseList) {
             popUpTo(nav.graph.id)
             launchSingleTop = true
         }
-        if (course != null) nav.navigate(Routes.course(id)) { launchSingleTop = true }
-        consumeCourseId(id)
+        when (action) {
+            is DeepLinkAction.OpenCourse -> nav.navigate(Routes.course(action.id)) { launchSingleTop = true }
+            DeepLinkAction.ShowUnavailable -> scope.launch { snackbar.showSnackbar(unavailable) }
+            else -> Unit
+        }
+        deepLinks.consume(id)
     }
 
     val online by container.networkMonitor.isOnline.collectAsStateWithLifecycle()
@@ -120,14 +133,17 @@ fun AppNavHost(pendingCourseId: StateFlow<String?>, consumeCourseId: (String) ->
                     CourseListViewModel.Factory(container.courseRepository)
                 })
                 val listState by courses.uiState.collectAsStateWithLifecycle()
-                CourseListScreen(
+                Box(Modifier.fillMaxSize()) {
+                    CourseListScreen(
                     uiState = listState,
                     onQueryChange = courses::setQuery,
                     onCategoryChange = courses::selectCategory,
                     onCourseClick = { nav.navigate(Routes.course(it)) },
                     onProgress = { nav.navigate(Routes.Progress) },
                     onProfile = { nav.navigate(Routes.Profile) }
-                )
+                    )
+                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+                }
             }
             composable(Routes.CourseDetail, arguments = listOf(navArgument("courseId") { type = NavType.StringType })) { entry ->
                 val userId = state.user?.uid ?: return@composable
@@ -254,7 +270,10 @@ fun AppNavHost(pendingCourseId: StateFlow<String?>, consumeCourseId: (String) ->
                     isLoading = state.isLoading,
                     nameError = state.validationErrors.firstOrNull(),
                     authError = state.authError,
-                    onSignOut = auth::signOut,
+                    onSignOut = {
+                        deepLinks.onSignOut()
+                        auth.signOut()
+                    },
                     onBack = { nav.popBackStack() }
                 )
             }

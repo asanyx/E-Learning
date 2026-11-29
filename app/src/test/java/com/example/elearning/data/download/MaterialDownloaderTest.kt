@@ -30,7 +30,7 @@ class MaterialDownloaderTest {
     private val store = object : DownloadStore {
         override suspend fun downloadedPaths() = records.toMap()
 
-        override suspend fun markDownloaded(id: String, path: String) {
+        override suspend fun markDownloaded(id: String, path: String, type: String, url: String) {
             markCalls++
             assertEquals("pdf", File(path).readText())
             assertFalse(File(folder.root, "$id.part").exists())

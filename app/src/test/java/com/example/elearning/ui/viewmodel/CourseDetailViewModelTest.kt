@@ -98,6 +98,10 @@ private class FakeMaterials : MaterialDao {
     override fun observeById(id: String) = flowOf(rows.find { it.id == id })
     override suspend fun insertAll(list: List<MaterialEntity>): List<Long> = error("unused")
     override suspend fun markDownloaded(id: String, localPath: String): Int = error("unused")
+    override suspend fun insertNew(list: List<MaterialEntity>): List<Long> = error("unused")
+    override suspend fun updateCatalogFields(id: String, courseId: String, title: String, type: String, url: String): Int = error("unused")
+    override suspend fun markCurrentDownload(id: String, path: String, type: String, url: String): Int = error("unused")
+    override suspend fun deleteMaterials(ids: List<String>): Int = error("unused")
     override suspend fun clearDownload(id: String): Int = error("unused")
 }
 

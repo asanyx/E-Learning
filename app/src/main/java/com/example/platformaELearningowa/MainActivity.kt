@@ -3,8 +3,8 @@ package com.example.platformaELearningowa
 import android.content.Intent
 import com.example.elearning.domain.notifications.parseCourseDeepLink
 import com.example.elearning.notifications.NotificationHelper
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import androidx.activity.viewModels
+import com.example.elearning.ui.viewmodel.DeepLinkViewModel
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,27 +13,24 @@ import com.example.elearning.ui.navigation.AppNavHost
 import com.example.elearning.ui.theme.ElearningTheme
 
 class MainActivity : ComponentActivity() {
-    private val pending = MutableStateFlow<String?>(null)
-    val pendingCourseId = pending.asStateFlow()
+    private val deepLinks: DeepLinkViewModel by viewModels()
+
+    private fun receive(intent: Intent) {
+        parseCourseDeepLink(intent.getStringExtra(NotificationHelper.COURSE_ID))?.let(deepLinks::receive)
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pending.value = parseCourseDeepLink(intent.getStringExtra(NotificationHelper.COURSE_ID))
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putString(NotificationHelper.COURSE_ID, pending.value)
+        receive(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val source = if (savedInstanceState == null) intent.extras else savedInstanceState
-        pending.value = parseCourseDeepLink(source?.getString(NotificationHelper.COURSE_ID))
+        if (savedInstanceState == null) receive(intent)
         enableEdgeToEdge()
         setContent {
-            ElearningTheme { AppNavHost(pendingCourseId) { pending.compareAndSet(it, null) } }
+            ElearningTheme { AppNavHost(deepLinks) }
         }
     }
 }

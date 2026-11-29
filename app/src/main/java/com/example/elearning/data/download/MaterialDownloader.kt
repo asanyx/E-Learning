@@ -57,7 +57,7 @@ class MaterialDownloader(
                     FetchResult.Success -> withContext(NonCancellable) {
                         Files.move(part.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
                         try {
-                            store.markDownloaded(materialId, target.absolutePath)
+                            store.markDownloaded(materialId, target.absolutePath, type.name, url)
                         } catch (error: Exception) {
                             Files.delete(target.toPath())
                             throw error

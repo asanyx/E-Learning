@@ -1,0 +1,30 @@
+# Katalog Firestore
+
+Katalog składa się z dokumentu wersji i czterech kolekcji najwyższego poziomu. Identyfikator pochodzi ze ścieżki dokumentu. Wszystkie wymienione pola są wymagane. Dodatkowe pola powodują odrzucenie zapisu przez reguły.
+
+| Ścieżka | Przykładowy dokument |
+|---|---|
+| `catalog/meta` | `{"version":1}` |
+| `courses/kotlin` | `{"title":"Podstawy Kotlina","description":"Pierwsza lekcja","category":"Programowanie"}` |
+| `materials/zmienne` | `{"courseId":"kotlin","title":"Zmienne","type":"TEXT","contentUrl":"val deklaruje wartość tylko do odczytu.","order":1}` |
+| `materials/skrypt` | `{"courseId":"kotlin","title":"Skrypt","type":"PDF","contentUrl":"https://example.org/skrypt.pdf","order":2}` |
+| `quizzes/test` | `{"courseId":"kotlin","title":"Sprawdź wiedzę","passThresholdPercent":60}` |
+| `questions/p1` | `{"quizId":"test","text":"Które słowo deklaruje funkcję?","options":["val","fun"],"correctIndex":1,"order":1}` |
+
+## Walidacja
+
+- Identyfikatory dokumentów katalogowych i odwołania muszą pasować do `^[A-Za-z0-9_-]{1,64}$`. Materiał i quiz wskazują istniejący, poprawny kurs, a pytanie wskazuje poprawny quiz. Klient sprawdza te powiązania po odczycie wszystkich czterech kolekcji.
+- Tytuł, opis, kategoria, treść pytania, typ i contentUrl są ciągami znaków. Klient wymaga niepustych tytułów, treści i opcji. TEXT przechowuje treść w contentUrl. PDF i VIDEO wymagają adresu HTTPS z hostem.
+- W konsoli wybierz typ Integer dla liczb. Wersja jest nieujemna. Próg mieści się w 0–100, lista opcji zawiera 2–8 napisów, a correctIndex jest indeksem od zera. Order jest 32-bitową liczbą całkowitą. Materiały i pytania w oczyszczonym katalogu są sortowane rosnąco po order, potem po ID. Room v1 nie ma kolumny order, więc sama zmiana pozycji nie aktualizuje rekordu w bazie.
+- Limit wynosi 500 dokumentów na kolekcję. Odczyt prosi o maksymalnie 501, aby wykryć uciętą kolekcję. Przekroczenie limitu, błąd sieci, brak metadanych lub zmiana wersji w czasie pobierania uniemożliwiają zastosowanie częściowego odczytu. Odczyt katalogu wymaga odpowiedzi serwera.
+- Walidator raportuje kolekcję, ID i powód odrzucenia. Do logu trafia wyłącznie liczba pominiętych dokumentów. Niepoprawne dokumenty i sieroty są pomijane również przy obliczaniu docelowej zawartości Room. Ponad połowa odrzuceń, licząc również błędy mapowania, blokuje zapis. Pusty zbiór kursów blokuje zastąpienie niepustego lokalnego katalogu.
+
+## Uprawnienia i publikacja wersji
+
+Zalogowani mogą czytać katalog. Tylko UID z listy isAdmin() może tworzyć, zmieniać i usuwać dokumenty katalogowe. Przed użyciem zastąp REPLACE_WITH_ADMIN_UID identyfikatorem administratora w regułach swojego projektu. Reguły wyników quizów pozostają ograniczone do właściciela.
+
+Przy pierwszej publikacji ustaw version na 1. Każdą kolejną zmianę kursów, materiałów, quizów lub pytań, również usunięcie, publikuj atomowo z kolejną, większą wersją w catalog/meta. Czytnik sprawdza wersję przed i po odczycie czterech kolekcji. Rozłożenie jednej publikacji na niezależne zapisy w konsoli może odsłonić stan pośredni z tą samą wersją. Przykłady pojedynczych dokumentów służą do symulacji reguł.
+
+## Zastosowanie lokalne
+
+CatalogApplier.readLocal() odczytuje spójny stan Room. CatalogMerger.diff() porównuje go z oczyszczonym snapshotem. Wywołujący powinien stosować różnice kolejno i obliczać je ponownie po zmianie lokalnego katalogu. CatalogApplier.apply() zapisuje rodziców i dzieci oraz usuwa rekordy partiami w jednej transakcji. Zmiana URL lub typu czyści stan pobrania. Po zatwierdzeniu transakcji downloader usuwa osierocone pliki na podstawie bieżących ścieżek z Room. W razie błędu sprzątania transakcja jest już zatwierdzona i sprzątanie można ponowić. B1a udostępnia te operacje bez automatycznej synchronizacji.

@@ -2,6 +2,94 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Katalog jest wspólny dla zalogowanych użytkowników.
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in ['REPLACE_WITH_ADMIN_UID'];
+    }
+
+    function validId(id) {
+      return id is string && id.matches('^[A-Za-z0-9_-]{1,64}$');
+    }
+
+    function exactFields(fields) {
+      return request.resource.data.keys().hasOnly(fields) && request.resource.data.keys().hasAll(fields);
+    }
+
+    match /catalog/meta {
+      allow get, list: if request.auth != null;
+      allow create, update: if isAdmin() && exactFields(['version'])
+          && request.resource.data.version is int && request.resource.data.version >= 0;
+      allow delete: if isAdmin();
+    }
+
+    match /courses/{id} {
+      function validDocument() {
+        let d = request.resource.data;
+        return validId(id) && exactFields(['title', 'description', 'category'])
+            && d.title is string
+            && d.description is string
+            && d.category is string;
+      }
+      allow get, list: if request.auth != null;
+      allow create, update: if isAdmin() && validDocument();
+      allow delete: if isAdmin();
+    }
+
+    match /materials/{id} {
+      function validDocument() {
+        let d = request.resource.data;
+        return validId(id) && exactFields(['courseId', 'title', 'type', 'contentUrl', 'order'])
+            && validId(d.courseId)
+            && d.title is string
+            && d.type in ['TEXT', 'PDF', 'VIDEO']
+            && d.contentUrl is string
+            && (d.type == 'TEXT' || d.contentUrl.matches('(?i)^https://.+'))
+            && d.order is int;
+      }
+      allow get, list: if request.auth != null;
+      allow create, update: if isAdmin() && validDocument();
+      allow delete: if isAdmin();
+    }
+
+    match /quizzes/{id} {
+      function validDocument() {
+        let d = request.resource.data;
+        return validId(id) && exactFields(['courseId', 'title', 'passThresholdPercent'])
+            && validId(d.courseId)
+            && d.title is string
+            && d.passThresholdPercent is int
+            && d.passThresholdPercent >= 0 && d.passThresholdPercent <= 100;
+      }
+      allow get, list: if request.auth != null;
+      allow create, update: if isAdmin() && validDocument();
+      allow delete: if isAdmin();
+    }
+
+    match /questions/{id} {
+      function validDocument() {
+        let d = request.resource.data;
+        return validId(id) && exactFields(['quizId', 'text', 'options', 'correctIndex', 'order'])
+            && validId(d.quizId)
+            && d.text is string
+            && d.options is list
+            && d.options.size() >= 2 && d.options.size() <= 8
+            && d.correctIndex is int
+            && d.correctIndex >= 0 && d.correctIndex < d.options.size()
+            && d.order is int
+            && (d.options.size() <= 0 || d.options[0] is string)
+            && (d.options.size() <= 1 || d.options[1] is string)
+            && (d.options.size() <= 2 || d.options[2] is string)
+            && (d.options.size() <= 3 || d.options[3] is string)
+            && (d.options.size() <= 4 || d.options[4] is string)
+            && (d.options.size() <= 5 || d.options[5] is string)
+            && (d.options.size() <= 6 || d.options[6] is string)
+            && (d.options.size() <= 7 || d.options[7] is string);
+      }
+      allow get, list: if request.auth != null;
+      allow create, update: if isAdmin() && validDocument();
+      allow delete: if isAdmin();
+    }
+
     // Pozostałe ścieżki są domyślnie zamknięte.
     match /users/{userId}/quizResults/{resultId} {
       // UID zalogowanego użytkownika musi odpowiadać właścicielowi ze ścieżki.
