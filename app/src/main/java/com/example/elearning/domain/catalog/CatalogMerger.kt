@@ -1,7 +1,7 @@
 package com.example.elearning.domain.catalog
 
 data class Changes<T>(val upserts: List<T>, val deletes: List<String>, val added: Int)
-data class NewMaterial(val id: String, val courseId: String, val title: String)
+data class NewMaterial(val id: String, val courseId: String, val courseTitle: String, val title: String)
 data class CatalogDiff(
     val courses: Changes<RemoteCourse>, val materials: Changes<RemoteMaterial>,
     val quizzes: Changes<RemoteQuiz>, val questions: Changes<RemoteQuestion>,
@@ -28,10 +28,11 @@ object CatalogMerger {
             val old = localMaterials.getValue(row.id)
             old.isDownloaded && (row.contentUrl != old.document.contentUrl || row.type != old.document.type)
         }
+        val titles = clean.courses.associate { it.id to it.title }
         return CatalogDiff(changes(local.courses, clean.courses) { a, b -> a == b }, materials,
             changes(local.quizzes, clean.quizzes) { a, b -> a == b },
             changes(local.questions, clean.questions) { a, b -> a.copy(order = b.order) == b },
-            added.map { NewMaterial(it.id, it.courseId, it.title) }, changed, invalidated.map { it.id },
+            added.map { NewMaterial(it.id, it.courseId, titles.getValue(it.courseId), it.title) }, changed, invalidated.map { it.id },
             !clean.limitExceeded && clean.version >= 0 && clean.rejected.size <= accepted &&
                 (clean.courses.isNotEmpty() || local == LocalCatalog()))
     }

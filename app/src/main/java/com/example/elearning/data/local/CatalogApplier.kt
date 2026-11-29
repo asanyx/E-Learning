@@ -8,13 +8,18 @@ import kotlinx.coroutines.flow.first
 
 data class ApplySummary(val added: Int, val changed: Int, val deleted: Int)
 
+interface LocalCatalogStore {
+    suspend fun readLocal(): LocalCatalog
+    suspend fun apply(diff: CatalogDiff): ApplySummary
+}
+
 class CatalogApplier internal constructor(
     private val db: AppDatabase,
     private val cleanup: suspend () -> Unit
-) {
+) : LocalCatalogStore {
     constructor(db: AppDatabase, downloader: MaterialDownloader) : this(db, { downloader.cleanupOrphans() })
 
-    suspend fun readLocal(): LocalCatalog = db.withTransaction {
+    override suspend fun readLocal(): LocalCatalog = db.withTransaction {
         LocalCatalog(
             db.courseDao().observeAll().first().map { RemoteCourse(it.id, it.title, it.description, it.category) },
             db.materialDao().observeAll().first().map {
@@ -26,7 +31,7 @@ class CatalogApplier internal constructor(
         )
     }
 
-    suspend fun apply(diff: CatalogDiff): ApplySummary {
+    override suspend fun apply(diff: CatalogDiff): ApplySummary {
         require(diff.isSafeToApply) { "Niepełny lub uszkodzony katalog" }
         val summary = db.withTransaction {
             db.courseDao().insertAll(diff.courses.upserts.map { CourseEntity(it.id, it.title, it.description, it.category) })

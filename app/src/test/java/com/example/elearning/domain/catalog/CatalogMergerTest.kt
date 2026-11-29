@@ -22,7 +22,7 @@ class CatalogMergerTest {
         val added = pdf.copy(id = "b")
         val diff = CatalogMerger.diff(local, snapshot.copy(materials = listOf(renamed, added)))
         assertEquals(listOf(renamed), diff.changedMaterials)
-        assertEquals(listOf(NewMaterial("b", "c", "Lekcja")), diff.newMaterials)
+        assertEquals(listOf(NewMaterial("b", "c", course.title, "Lekcja")), diff.newMaterials)
         assertTrue(diff.invalidatedDownloads.isEmpty())
         for (changed in listOf(pdf.copy(contentUrl = "https://example.org/b"), pdf.copy(type = "VIDEO"))) {
             assertEquals(listOf("a"), CatalogMerger.diff(local, snapshot.copy(materials = listOf(changed))).invalidatedDownloads)

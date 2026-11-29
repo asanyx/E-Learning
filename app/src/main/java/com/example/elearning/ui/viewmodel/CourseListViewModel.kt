@@ -1,5 +1,8 @@
 package com.example.elearning.ui.viewmodel
 
+import com.example.elearning.data.repository.CatalogSync
+import com.example.elearning.data.repository.CatalogSyncResult
+import kotlinx.coroutines.channels.Channel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -15,11 +18,12 @@ data class CourseListUiState(
     val categories: List<String> = emptyList(),
     val query: String = "",
     val selectedCategory: String? = null,
-    val isLoading: Boolean = true
+    val isLoading: Boolean = true,
+    val refreshing: Boolean = false
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class CourseListViewModel(repository: CourseRepository) : ViewModel() {
+class CourseListViewModel(repository: CourseRepository, private val syncer: CatalogSync) : ViewModel() {
     private val state = MutableStateFlow(CourseListUiState())
     val uiState = state.asStateFlow()
 
@@ -41,14 +45,29 @@ class CourseListViewModel(repository: CourseRepository) : ViewModel() {
         }
     }
 
+    private val results = Channel<CatalogSyncResult>(Channel.BUFFERED)
+    val refreshResults = results.receiveAsFlow()
+
+    fun refresh() {
+        if (state.value.refreshing) return
+        state.update { it.copy(refreshing = true) }
+        viewModelScope.launch {
+            try {
+                results.send(syncer.sync())
+            } finally {
+                state.update { it.copy(refreshing = false) }
+            }
+        }
+    }
+
     fun setQuery(text: String) { state.update { it.copy(query = text) } }
 
     fun selectCategory(category: String?) { state.update { it.copy(selectedCategory = category) } }
 
-    class Factory(private val repository: CourseRepository) : ViewModelProvider.Factory {
+    class Factory(private val repository: CourseRepository, private val syncer: CatalogSync) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(CourseListViewModel::class.java))
-            return modelClass.cast(CourseListViewModel(repository))!!
+            return modelClass.cast(CourseListViewModel(repository, syncer))!!
         }
     }
 }

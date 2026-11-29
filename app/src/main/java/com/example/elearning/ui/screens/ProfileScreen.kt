@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,37 +30,42 @@ fun ProfileScreen(
     onSignOut: () -> Unit,
     onBack: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.profile_back)) }
-            Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.titleLarge)
-        }
-        Column(
-            Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(user.name, style = MaterialTheme.typography.headlineSmall)
-            Text(user.email)
-            OutlinedTextField(
-                value = name, onValueChange = onNameChange, singleLine = true,
-                modifier = Modifier.fillMaxWidth(), enabled = !isLoading,
-                label = { Text(stringResource(R.string.auth_name)) },
-                isError = nameError != null,
-                supportingText = nameError?.let { { Text(stringResource(it.messageRes())) } }
-            )
-            authError?.let { Text(stringResource(it.messageRes()), color = MaterialTheme.colorScheme.error) }
-            Button(onClick = onSave, enabled = !isLoading) {
-                if (isLoading) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
+    val snackbar = remember { SnackbarHostState() }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text(stringResource(R.string.profile_back)) }
+                Text(stringResource(R.string.profile_title), style = MaterialTheme.typography.titleLarge)
+            }
+            Column(
+                Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(user.name, style = MaterialTheme.typography.headlineSmall)
+                Text(user.email)
+                OutlinedTextField(
+                    value = name, onValueChange = onNameChange, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), enabled = !isLoading,
+                    label = { Text(stringResource(R.string.auth_name)) },
+                    isError = nameError != null,
+                    supportingText = nameError?.let { { Text(stringResource(it.messageRes())) } }
+                )
+                authError?.let { Text(stringResource(it.messageRes()), color = MaterialTheme.colorScheme.error) }
+                Button(onClick = onSave, enabled = !isLoading) {
+                    if (isLoading) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(stringResource(R.string.profile_save))
                 }
-                Text(stringResource(R.string.profile_save))
-            }
-            NotificationProfileControls()
-            OutlinedButton(onClick = onSignOut, enabled = !isLoading) {
-                Text(stringResource(R.string.profile_sign_out))
+                NotificationProfileControls()
+                CatalogAdminControls(snackbar)
+                OutlinedButton(onClick = onSignOut, enabled = !isLoading) {
+                    Text(stringResource(R.string.profile_sign_out))
+                }
             }
         }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 

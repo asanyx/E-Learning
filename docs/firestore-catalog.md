@@ -28,3 +28,12 @@ Przy pierwszej publikacji ustaw version na 1. Każdą kolejną zmianę kursów, 
 ## Zastosowanie lokalne
 
 CatalogApplier.readLocal() odczytuje spójny stan Room. CatalogMerger.diff() porównuje go z oczyszczonym snapshotem. Wywołujący powinien stosować różnice kolejno i obliczać je ponownie po zmianie lokalnego katalogu. CatalogApplier.apply() zapisuje rodziców i dzieci oraz usuwa rekordy partiami w jednej transakcji. Zmiana URL lub typu czyści stan pobrania. Po zatwierdzeniu transakcji downloader usuwa osierocone pliki na podstawie bieżących ścieżek z Room. W razie błędu sprzątania transakcja jest już zatwierdzona i sprzątanie można ponowić. B1a udostępnia te operacje bez automatycznej synchronizacji.
+
+## Narzędzia administratora (debug)
+
+1. W regułach projektu wpisz UID konta administratora w miejscu REPLACE_WITH_ADMIN_UID i opublikuj reguły. Zaloguj się na to konto w aplikacji debug.
+2. W profilu wybierz „Admin: wgraj katalog startowy do Firestore”. Operacja zapisuje dokumenty z SeedData pod stałymi ID i zwiększa wersję w ostatniej partii. Pozostałe dokumenty katalogu zostają zachowane. Obecny seed wraz z wersją mieści się w jednej atomowej partii.
+3. Wybierz „Admin: dodaj przykładowy materiał”. Pierwszy kurs według ID otrzyma nową lekcję TEXT za ostatnią pozycją tego kursu. Dokument i nowa wersja są zatwierdzane razem. Jeśli inny administrator opublikuje zmianę w trakcie przygotowania lekcji, ponów operację.
+4. Po komunikacie „Gotowe” wróć do listy kursów i wybierz „Odśwież katalog”. Pierwsze odświeżenie po publikacji pokaże liczbę materiałów wcześniej nieobecnych na urządzeniu. Ponowne odświeżenie tej samej wersji pokaże „Katalog jest aktualny”.
+
+Aplikacja sprawdza wersję także po uruchomieniu z aktywną sesją i po zalogowaniu. Lokalny seed jest dostępny offline. Numer ostatniej zastosowanej wersji jest wspólny dla kont na urządzeniu. Przyciski publikacji są dostępne tylko w wersji debug, a uprawnienia do zapisu sprawdzają reguły Firestore.

@@ -6,6 +6,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.AnnotatedString
+import com.example.elearning.data.repository.CatalogSyncResult
+import com.example.elearning.data.local.ApplySummary
+import com.example.elearning.domain.catalog.NewMaterial
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import com.example.elearning.data.download.DownloadState
 import com.example.elearning.domain.AuthError
 import com.example.elearning.domain.model.*
@@ -90,6 +95,29 @@ class ScreenUiTest {
             state = state.copy(courses = emptyList())
         }
         text("Brak kursów pasujących do wyszukiwania").assertExists()
+    }
+
+    @Test fun refreshReportsEachCatalogResult() {
+        val events = Channel<CatalogSyncResult>(Channel.UNLIMITED)
+        val flow = events.receiveAsFlow()
+        var clicks = 0
+        render {
+            CourseListScreen(CourseListUiState(isLoading = false), {}, {}, {}, {}, {},
+                onRefresh = { clicks++ }, results = flow)
+        }
+        compose.onNodeWithContentDescription("Odśwież katalog").performClick()
+        compose.runOnIdle { assertEquals(1, clicks) }
+        val updated = CatalogSyncResult.Updated(ApplySummary(2, 0, 0), listOf(NewMaterial("m", "c", "Kurs", "Lekcja")))
+        val cases = listOf(updated to "Zaktualizowano katalog. Nowe materiały: 1",
+            CatalogSyncResult.UpToDate to "Katalog jest aktualny",
+            CatalogSyncResult.Offline to "Brak połączenia z internetem",
+            CatalogSyncResult.Skipped("test") to "Nie udało się zaktualizować katalogu",
+            CatalogSyncResult.Error("test") to "Nie udało się zaktualizować katalogu")
+        for ((result, message) in cases) {
+            events.trySend(result)
+            text(message).assertIsDisplayed()
+            compose.mainClock.advanceTimeBy(10_000)
+        }
     }
 
     @Test fun detailShowsMaterialsAvailabilityAndQuizzes() {

@@ -131,4 +131,14 @@
     <string name="fcm_copied">Skopiowano token</string>
     <string name="fcm_copy_failed">Nie udało się skopiować tokenu</string>
     <string name="course_unavailable">Ten kurs nie jest jeszcze dostępny na tym urządzeniu.</string>
+    <string name="catalog_refresh">Odśwież katalog</string>
+    <string name="catalog_updated">Zaktualizowano katalog. Nowe materiały: %1$d</string>
+    <string name="catalog_current">Katalog jest aktualny</string>
+    <string name="catalog_offline">Brak połączenia z internetem</string>
+    <string name="catalog_error">Nie udało się zaktualizować katalogu</string>
+    <string name="admin_done">Gotowe</string>
+    <string name="admin_error">Nie udało się wykonać operacji</string>
+    <string name="admin_denied">Brak uprawnień administratora</string>
+    <string name="admin_seed">Admin: wgraj katalog startowy do Firestore</string>
+    <string name="admin_example">Admin: dodaj przykładowy materiał</string>
 </resources>

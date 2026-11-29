@@ -1,5 +1,7 @@
 package com.example.elearning.ui.viewmodel
 
+import com.example.elearning.data.repository.CatalogSync
+import com.example.elearning.data.repository.CatalogSyncResult
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,7 +21,9 @@ class CourseListViewModelTest {
     @Before
     fun setup() {
         Dispatchers.setMain(dispatcher)
-        model = CourseListViewModel(repository)
+        model = CourseListViewModel(repository, object : CatalogSync {
+            override suspend fun sync(force: Boolean) = CatalogSyncResult.UpToDate
+        })
     }
 
     @After

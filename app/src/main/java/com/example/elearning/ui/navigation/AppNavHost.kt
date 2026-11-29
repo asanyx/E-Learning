@@ -1,6 +1,5 @@
 package com.example.elearning.ui.navigation
 
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.res.stringResource
 import com.example.elearning.domain.notifications.DeepLinkAction
@@ -130,20 +129,20 @@ fun AppNavHost(deepLinks: DeepLinkViewModel) {
                     NotificationPermissionPrompt()
                 }
                 val courses: CourseListViewModel = viewModel(factory = remember {
-                    CourseListViewModel.Factory(container.courseRepository)
+                    CourseListViewModel.Factory(container.courseRepository, container.catalogSyncer)
                 })
                 val listState by courses.uiState.collectAsStateWithLifecycle()
-                Box(Modifier.fillMaxSize()) {
-                    CourseListScreen(
+                CourseListScreen(
+                    onRefresh = courses::refresh,
+                    results = courses.refreshResults,
+                    snackbar = snackbar,
                     uiState = listState,
                     onQueryChange = courses::setQuery,
                     onCategoryChange = courses::selectCategory,
                     onCourseClick = { nav.navigate(Routes.course(it)) },
                     onProgress = { nav.navigate(Routes.Progress) },
                     onProfile = { nav.navigate(Routes.Profile) }
-                    )
-                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
-                }
+                )
             }
             composable(Routes.CourseDetail, arguments = listOf(navArgument("courseId") { type = NavType.StringType })) { entry ->
                 val userId = state.user?.uid ?: return@composable

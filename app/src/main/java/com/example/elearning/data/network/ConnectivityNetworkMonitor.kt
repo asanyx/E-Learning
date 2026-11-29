@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.stateIn
 class ConnectivityNetworkMonitor(context: Context, scope: CoroutineScope) : NetworkMonitor {
     private val manager = context.getSystemService(ConnectivityManager::class.java)!!
 
+    override suspend fun onlineNow(): Boolean =
+        manager.getNetworkCapabilities(manager.activeNetwork)?.hasInternet() == true
+
     override val isOnline = callbackFlow {
         val lock = Any()
         fun publishCurrentNetwork() = synchronized(lock) {
