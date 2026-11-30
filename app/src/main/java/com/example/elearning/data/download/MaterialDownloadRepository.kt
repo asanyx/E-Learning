@@ -2,7 +2,6 @@ package com.example.elearning.data.download
 
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -37,6 +36,7 @@ interface MaterialDownloadRepository {
 class WorkManagerMaterialDownloadRepository(
     private val workManager: WorkManager,
     private val dao: MaterialDao,
+    private val settings: DownloadSettings,
     private val downloader: MaterialDownloader
 ) : MaterialDownloadRepository {
     private val commands = Mutex()
@@ -45,7 +45,7 @@ class WorkManagerMaterialDownloadRepository(
     override suspend fun enqueue(materialId: String) {
         commands.withLock {
             val request = OneTimeWorkRequestBuilder<DownloadWorker>()
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(downloadNetworkType(settings.wifiOnly.value)).build())
                 .setInputData(workDataOf(DownloadWorker.ID to materialId))
                 .build()
             workManager.enqueueUniqueWork(name(materialId), ExistingWorkPolicy.KEEP, request).await()

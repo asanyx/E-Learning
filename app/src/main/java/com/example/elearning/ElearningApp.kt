@@ -1,5 +1,8 @@
 package com.example.elearning
 
+import com.example.elearning.data.download.DownloadedFilesInspector
+import com.example.elearning.data.download.DownloadPreferences
+import com.example.elearning.ui.viewmodel.DownloadsViewModel
 import com.example.elearning.notifications.MessagingTopics
 import com.example.elearning.notifications.syncMaterialTopic
 import com.example.elearning.notifications.NotificationChannels
@@ -11,6 +14,11 @@ import com.example.elearning.data.remote.FirestoreCatalogDataSource
 import com.example.elearning.data.local.CatalogApplier
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import com.example.elearning.data.sync.WorkManagerCatalogSyncScheduler
+import com.example.elearning.data.sync.observeCatalogSchedule
+import com.example.elearning.notifications.NotificationHelper
+import com.example.elearning.worker.CatalogSyncTask
+import kotlinx.coroutines.CoroutineStart
 import android.app.Application
 import android.util.Log
 import androidx.work.WorkManager
@@ -51,8 +59,16 @@ class AppContainer(application: Application) {
     val materialDownloader = MaterialDownloader(
         HttpUrlConnectionFetcher(), File(application.filesDir, "materials"), RoomDownloadStore(database.materialDao())
     )
+    val downloadSettings = DownloadPreferences(
+        application.getSharedPreferences("downloads", Application.MODE_PRIVATE))
+    private val inspector = DownloadedFilesInspector(materialDownloader::verifyDownloads)
+    val downloadsFactory by lazy {
+        DownloadsViewModel.Factory(
+            { database.materialDao().observeDownloaded().map(inspector::inspect) },
+            courseRepository, materialDownloadRepository, downloadSettings)
+    }
     val materialDownloadRepository: MaterialDownloadRepository by lazy {
-        WorkManagerMaterialDownloadRepository(WorkManager.getInstance(application), database.materialDao(), materialDownloader)
+        WorkManagerMaterialDownloadRepository(WorkManager.getInstance(application), database.materialDao(), downloadSettings, materialDownloader)
     }
     val courseRepository: CourseRepository = RoomCourseRepository(database.courseDao())
     val materialRepository: MaterialRepository = RoomMaterialRepository(database.materialDao(), database.completedMaterialDao())
@@ -68,6 +84,24 @@ class AppContainer(application: Application) {
     private val remoteResults = FirestoreResultsDataSource()
     val quizResultSyncer = QuizResultSyncer(quizResultRepository, remoteResults)
     val authRepository: AuthRepository by lazy { FirebaseAuthRepository() }
+    val catalogSyncScheduler by lazy { WorkManagerCatalogSyncScheduler(WorkManager.getInstance(application)) }
+    val notificationHelper = NotificationHelper(application)
+    internal val catalogSyncTask by lazy {
+        CatalogSyncTask(catalogSyncer) { notificationHelper.showNewMaterial(it.courseId, it.title, it.body) }
+    }
+
+    // Proces uruchomiony wyłącznie przez WorkManager pozostawia odczyt katalogu workerowi.
+    val foregroundCatalogSync = applicationScope.launch(start = CoroutineStart.LAZY) {
+        authRepository.currentUser.map { it?.uid }.distinctUntilChanged().collectLatest { uid ->
+            if (uid != null) {
+                when (val result = catalogSyncer.sync()) {
+                    is CatalogSyncResult.Error -> Log.w("Catalog", result.reason)
+                    is CatalogSyncResult.Skipped -> Log.w("Catalog", result.reason)
+                    else -> Unit
+                }
+            }
+        }
+    }
 }
 
 class ElearningApp : Application() {
@@ -85,15 +119,7 @@ class ElearningApp : Application() {
             }
         }
         container.applicationScope.launch {
-            container.authRepository.currentUser.map { it?.uid }.distinctUntilChanged().collectLatest { uid ->
-                if (uid != null) {
-                    when (val result = container.catalogSyncer.sync()) {
-                        is CatalogSyncResult.Error -> Log.w("Catalog", result.reason)
-                        is CatalogSyncResult.Skipped -> Log.w("Catalog", result.reason)
-                        else -> Unit
-                    }
-                }
-            }
+            observeCatalogSchedule(container.authRepository.currentUser.map { it?.uid }, container.catalogSyncScheduler)
         }
         container.applicationScope.launch {
             container.seedReady.await()

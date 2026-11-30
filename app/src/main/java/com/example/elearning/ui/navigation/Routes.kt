@@ -15,5 +15,6 @@ object Routes {
     const val QuizResult = "quizResult/{quizId}"
     fun quizResult(quizId: String) = "quizResult/${Uri.encode(quizId)}"
     const val Progress = "progress"
+    const val Downloads = "downloads"
     const val Profile = "profile"
 }

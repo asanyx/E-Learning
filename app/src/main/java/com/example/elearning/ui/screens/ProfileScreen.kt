@@ -1,5 +1,7 @@
 package com.example.elearning.ui.screens
 
+import com.example.elearning.domain.download.formatBytes
+import com.example.elearning.ui.viewmodel.DownloadsUiState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +30,9 @@ fun ProfileScreen(
     nameError: ValidationError?,
     authError: AuthError?,
     onSignOut: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    downloads: DownloadsUiState = DownloadsUiState(),
+    onDownloads: () -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
     Box(Modifier.fillMaxSize()) {
@@ -57,6 +61,11 @@ fun ProfileScreen(
                         Spacer(Modifier.width(8.dp))
                     }
                     Text(stringResource(R.string.profile_save))
+                }
+                OutlinedButton(onClick = onDownloads) {
+                    Text(if (downloads.isLoading || downloads.loadError) stringResource(R.string.downloads_title)
+                        else stringResource(R.string.downloads_summary, downloads.fileCount,
+                            formatBytes(downloads.totalBytes)))
                 }
                 NotificationProfileControls()
                 CatalogAdminControls(snackbar)

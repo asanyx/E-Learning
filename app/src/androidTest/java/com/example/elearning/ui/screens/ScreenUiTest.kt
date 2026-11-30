@@ -107,7 +107,7 @@ class ScreenUiTest {
         }
         compose.onNodeWithContentDescription("Odśwież katalog").performClick()
         compose.runOnIdle { assertEquals(1, clicks) }
-        val updated = CatalogSyncResult.Updated(ApplySummary(2, 0, 0), listOf(NewMaterial("m", "c", "Kurs", "Lekcja")))
+        val updated = CatalogSyncResult.Updated(ApplySummary(2, 0, 0), listOf(NewMaterial("m", "c", "Kurs", "Lekcja")), 1L)
         val cases = listOf(updated to "Zaktualizowano katalog. Nowe materiały: 1",
             CatalogSyncResult.UpToDate to "Katalog jest aktualny",
             CatalogSyncResult.Offline to "Brak połączenia z internetem",
@@ -120,11 +120,40 @@ class ScreenUiTest {
         }
     }
 
+    @Test fun downloadsListToggleAndConfirmDeletion() {
+        val row = com.example.elearning.data.local.dao.DownloadedRow("pdf", "c", "Skrypt", "PDF", "/pdf")
+        val file = com.example.elearning.data.download.InspectedFile(row, 1024)
+        var state by mutableStateOf(DownloadsUiState(listOf(DownloadGroup("c", "Kotlin", listOf(file))),
+            totalBytes = 1024, fileCount = 1, isLoading = false))
+        var confirmation by mutableStateOf<String?>(null)
+        var opened: String? = null
+        render {
+            DownloadsScreen(state, {}, { opened = it }, { state = state.copy(wifiOnly = it) }, {}, confirmation,
+                { confirmation = it }, { id ->
+                    assertEquals("pdf", id)
+                    confirmation = null
+                    state = DownloadsUiState(isLoading = false, wifiOnly = true)
+                })
+        }
+        text("Kotlin").assertExists()
+        text("Skrypt").performClick()
+        compose.runOnIdle { assertEquals("pdf", opened) }
+        text("Pobieraj tylko przez Wi-Fi").performClick().assertIsOn()
+        text("Usuń z urządzenia").performClick()
+        text("Usunąć pobrany plik?").assertIsDisplayed()
+        text("Tak").performClick()
+        text("Brak pobranych materiałów").assertIsDisplayed()
+        text("Usuń wszystkie").assertIsNotEnabled()
+    }
+
     @Test fun detailShowsMaterialsAvailabilityAndQuizzes() {
         val quiz = Quiz("q", "c", "Sprawdzian", 60)
         var state by mutableStateOf(CourseDetailUiState(materials = listOf(pdf, pdf.copy(id = "n",
             title = "Notatki", isDownloaded = true)), quizzes = listOf(quiz), isLoading = false))
-        render { CourseDetailScreen(state, {}, {}, {}, {}, isOnline = false) }
+        var downloads = 0
+        render { CourseDetailScreen(state, {}, {}, {}, {}, isOnline = false, onDownloadCourse = { downloads++ }) }
+        text("Pobierz materiały kursu").performClick()
+        compose.runOnIdle { assertEquals(1, downloads) }
         text("Skrypt").assert(hasText("Wymaga internetu"))
         text("Notatki").assert(hasContentDescription("Dostępny offline"))
         val list = compose.onNode(hasScrollToIndexAction())

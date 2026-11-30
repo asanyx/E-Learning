@@ -10,8 +10,8 @@ interface DownloadStore {
 }
 
 class RoomDownloadStore(private val dao: MaterialDao) : DownloadStore {
-    override suspend fun downloadedPaths() = dao.observeAll().first()
-        .filter { it.isDownloaded }.associate { it.id to it.localPath }
+    override suspend fun downloadedPaths() = dao.observeDownloaded().first()
+        .associate { it.id to it.localPath }
 
     override suspend fun markDownloaded(id: String, path: String, type: String, url: String) {
         check(dao.markCurrentDownload(id, path, type, url) == 1) { "Materiał usunięto lub zmieniono" }

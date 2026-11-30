@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface CatalogSyncResult {
-    data class Updated(val summary: ApplySummary, val newMaterials: List<NewMaterial>) : CatalogSyncResult
+    data class Updated(val summary: ApplySummary, val newMaterials: List<NewMaterial>, val previousVersion: Long) : CatalogSyncResult
     data object UpToDate : CatalogSyncResult
     data object Offline : CatalogSyncResult
     data class Skipped(val reason: String) : CatalogSyncResult
@@ -86,7 +86,8 @@ class CatalogSyncer(
         val metaResult = withTimeoutOrNull(15_000) { remote.fetchMeta() }
             ?: return CatalogSyncResult.Error("Przekroczono czas odczytu wersji")
         val meta = metaResult.getOrThrow() ?: return CatalogSyncResult.Skipped("Brak wersji katalogu")
-        if (!force && meta.version <= versions.read()) return CatalogSyncResult.UpToDate
+        val previousVersion = versions.read()
+        if (!force && meta.version <= previousVersion) return CatalogSyncResult.UpToDate
         val snapshot = withTimeoutOrNull(15_000) { remote.fetchSnapshot().getOrThrow() }
             ?: return CatalogSyncResult.Error("Przekroczono czas odczytu katalogu")
         if (snapshot.version < meta.version) return CatalogSyncResult.Skipped("Nieaktualna wersja")
@@ -96,6 +97,6 @@ class CatalogSyncer(
         if (currentUid() != uid) return CatalogSyncResult.Skipped("Zmieniono sesję")
         val summary = local.apply(diff)
         versions.save(snapshot.version)
-        return CatalogSyncResult.Updated(summary, diff.newMaterials)
+        return CatalogSyncResult.Updated(summary, diff.newMaterials, previousVersion)
     }
 }

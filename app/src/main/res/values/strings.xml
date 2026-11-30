@@ -141,4 +141,21 @@
     <string name="admin_denied">Brak uprawnień administratora</string>
     <string name="admin_seed">Admin: wgraj katalog startowy do Firestore</string>
     <string name="admin_example">Admin: dodaj przykładowy materiał</string>
+    <string name="catalog_sync_now">Synchronizuj katalog w tle teraz</string>
+    <string name="catalog_sync_enqueued">Zlecono synchronizację w tle</string>
+    <string name="downloads_title">Pobrane materiały</string>
+    <string name="downloads_space">Zajęte miejsce: %1$s</string>
+    <string name="downloads_files">Pliki: %1$d</string>
+    <string name="downloads_wifi">Pobieraj tylko przez Wi-Fi</string>
+    <string name="downloads_empty">Brak pobranych materiałów</string>
+    <string name="downloads_delete_all">Usuń wszystkie</string>
+    <string name="downloads_confirm_all">Usunąć wszystkie pobrane materiały?</string>
+    <string name="downloads_load_error">Nie udało się wczytać materiałów</string>
+    <string name="downloads_delete_error">Nie udało się usunąć wszystkich wskazanych plików</string>
+    <string name="downloads_summary">Pobrane materiały · Pliki: %1$d · %2$s</string>
+    <string name="batch_download">Pobierz materiały kursu</string>
+    <string name="batch_count">Zlecono pobieranie: %1$d</string>
+    <string name="batch_wait">Pobieranie ruszy po połączeniu</string>
+    <string name="batch_done">Wszystkie materiały są już pobrane</string>
+    <string name="batch_failed">Nie udało się zlecić wszystkich pobrań. Zlecono: %1$d</string>
 </resources>

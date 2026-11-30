@@ -1,5 +1,6 @@
 package com.example.elearning.ui.screens
 
+import com.example.elearning.ElearningApp
 import android.content.pm.ApplicationInfo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,13 +18,13 @@ internal fun CatalogAdminControls(host: SnackbarHostState) {
     if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    fun run(operation: suspend DebugCatalogAdmin.() -> Unit) {
+    fun run(success: Int = R.string.admin_done, operation: suspend () -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
             val status = try {
-                DebugCatalogAdmin().operation()
-                R.string.admin_done
+                operation()
+                success
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: FirebaseFirestoreException) {
@@ -37,6 +38,11 @@ internal fun CatalogAdminControls(host: SnackbarHostState) {
             host.showSnackbar(context.getString(status))
         }
     }
-    OutlinedButton(enabled = !busy, onClick = { run { uploadSeed() } }) { Text(stringResource(R.string.admin_seed)) }
-    OutlinedButton(enabled = !busy, onClick = { run { addExample() } }) { Text(stringResource(R.string.admin_example)) }
+    OutlinedButton(enabled = !busy, onClick = { run { DebugCatalogAdmin().uploadSeed() } }) { Text(stringResource(R.string.admin_seed)) }
+    OutlinedButton(enabled = !busy, onClick = { run { DebugCatalogAdmin().addExample() } }) { Text(stringResource(R.string.admin_example)) }
+    OutlinedButton(enabled = !busy, onClick = {
+        run(R.string.catalog_sync_enqueued) {
+            (context.applicationContext as ElearningApp).container.catalogSyncScheduler.runNow()
+        }
+    }) { Text(stringResource(R.string.catalog_sync_now)) }
 }

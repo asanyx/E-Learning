@@ -162,11 +162,11 @@ internal class FakeMaterialRepository : MaterialRepository {
     }
 }
 
-private class FakeNetworkMonitor : NetworkMonitor {
+internal class FakeNetworkMonitor : NetworkMonitor {
     override val isOnline = MutableStateFlow(true)
 }
 
-private class FakeMaterialDownloadRepository : MaterialDownloadRepository {
+internal class FakeMaterialDownloadRepository : MaterialDownloadRepository {
     val calls = mutableListOf<String>()
     val state = MutableStateFlow<DownloadState>(DownloadState.NotDownloaded)
     var fail = false
@@ -177,7 +177,7 @@ private class FakeMaterialDownloadRepository : MaterialDownloadRepository {
         calls += "enqueue:$materialId"
     }
     override suspend fun cancel(materialId: String) { calls += "cancel:$materialId" }
-    override suspend fun delete(materialId: String) { calls += "delete:$materialId" }
+    override suspend fun delete(materialId: String) { check(!fail); calls += "delete:$materialId" }
 }
 
 class DownloadFailureMessageTest {

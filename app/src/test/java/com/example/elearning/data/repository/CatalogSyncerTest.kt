@@ -72,6 +72,7 @@ class CatalogSyncerTest {
     @Test fun successfulApplyPrecedesVersionAndIncludesOnlyNewMaterials() = runTest {
         val result = syncer().sync() as CatalogSyncResult.Updated
         assertEquals(listOf(NewMaterial("new", "c", "Kurs", "Nowy")), result.newMaterials)
+        assertEquals(-1L, result.previousVersion)
         assertEquals(ApplySummary(1, 0, 0), result.summary)
         assertEquals(2L, version)
         assertEquals(listOf("meta", "snapshot", "apply", "save"), calls)
@@ -118,7 +119,7 @@ class CatalogSyncerTest {
         started.await()
         val second = async { syncer.sync(force = true) }
         resume.complete(Unit)
-        assertTrue(first.await() is CatalogSyncResult.Updated)
+        assertEquals(2L, (first.await() as CatalogSyncResult.Updated).previousVersion)
         assertEquals(first.await(), second.await())
         assertEquals(listOf("meta", "snapshot", "apply", "save"), calls)
     }

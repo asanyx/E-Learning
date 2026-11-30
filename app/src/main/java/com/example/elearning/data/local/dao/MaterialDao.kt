@@ -7,8 +7,13 @@ import androidx.room.Query
 import com.example.elearning.data.local.entity.MaterialEntity
 import kotlinx.coroutines.flow.Flow
 
+data class DownloadedRow(val id: String, val courseId: String, val title: String, val type: String, val localPath: String?)
+
 @Dao
 interface MaterialDao {
+    @Query("SELECT id, courseId, title, type, localPath FROM materials WHERE isDownloaded = 1 ORDER BY courseId, title, id")
+    fun observeDownloaded(): Flow<List<DownloadedRow>>
+
     @Query("SELECT * FROM materials")
     fun observeAll(): Flow<List<MaterialEntity>>
 

@@ -47,6 +47,8 @@ import com.example.elearning.ui.screens.MaterialScreen
 import com.example.elearning.ui.screens.QuizScreen
 import com.example.elearning.ui.screens.QuizResultScreen
 import com.example.elearning.ui.screens.ProgressScreen
+import com.example.elearning.ui.screens.DownloadsScreen
+import com.example.elearning.ui.viewmodel.DownloadsViewModel
 import com.example.elearning.ui.screens.ProfileScreen
 
 @Composable
@@ -149,13 +151,15 @@ fun AppNavHost(deepLinks: DeepLinkViewModel) {
                 val courseId = requireNotNull(entry.arguments?.getString("courseId"))
                 val detail: CourseDetailViewModel = viewModel(key = userId, factory = remember(courseId, userId) {
                     CourseDetailViewModel.Factory(courseId, userId, container.courseRepository,
-                        container.materialRepository, container.quizRepository)
+                        container.materialRepository, container.quizRepository, container.materialDownloadRepository, container.networkMonitor)
                 })
                 val detailState by detail.uiState.collectAsStateWithLifecycle()
                 CourseDetailScreen(
                     uiState = detailState,
                     isOnline = online,
                     saveErrors = detail.saveErrors,
+                    downloadingCourse = detail.downloadingCourse.collectAsStateWithLifecycle().value,
+                    batchResults = detail.batchResults, onDownloadCourse = detail::downloadCourse, onReload = detail::reload,
                     onBack = { if (nav.currentBackStackEntry == entry && nav.previousBackStackEntry != null) nav.popBackStack() },
                     onToggleCompleted = detail::toggleCompleted,
                     onMaterialClick = { nav.navigate(Routes.material(it)) },
@@ -180,7 +184,7 @@ fun AppNavHost(deepLinks: DeepLinkViewModel) {
                     onReload = model::reload,
                     saveErrors = model.saveErrors,
                     onToggleCompleted = model::toggleCompleted,
-                    onBack = { if (nav.currentBackStackEntry == entry) nav.navigateUp() }
+                    onBack = { if (nav.currentBackStackEntry == entry && nav.previousBackStackEntry != null) nav.popBackStack() }
                 )
             }
             composable(Routes.Quiz, arguments = listOf(navArgument("quizId") { type = NavType.StringType })) { entry ->
@@ -258,10 +262,26 @@ fun AppNavHost(deepLinks: DeepLinkViewModel) {
                     )
                 }
             }
+            composable(Routes.Downloads) { entry ->
+                val model: DownloadsViewModel = viewModel(factory = container.downloadsFactory)
+                var confirmation by rememberSaveable { mutableStateOf<String?>(null) }
+                DownloadsScreen(model.uiState.collectAsStateWithLifecycle().value,
+                    onBack = { if (nav.currentBackStackEntry == entry && nav.previousBackStackEntry != null) nav.popBackStack() },
+                    onOpen = { id -> if (nav.currentBackStackEntry == entry) nav.navigate(Routes.material(id)) },
+                    onWifiOnly = model::setWifiOnly, onReload = model::reload,
+                    confirmation = confirmation, onConfirmRequest = { confirmation = it },
+                    onDelete = { id ->
+                        confirmation = null
+                        if (id == null) model.deleteAll() else model.deleteOne(id)
+                    }, errors = model.deleteErrors)
+            }
             composable(Routes.Profile) {
                 val user = state.user ?: return@composable
                 var name by rememberSaveable(user.uid, user.name) { mutableStateOf(user.name) }
+                val downloads: DownloadsViewModel = viewModel(factory = container.downloadsFactory)
                 ProfileScreen(
+                    downloads = downloads.uiState.collectAsStateWithLifecycle().value,
+                    onDownloads = { nav.navigate(Routes.Downloads) { launchSingleTop = true } },
                     user = user,
                     name = name,
                     onNameChange = { name = it },

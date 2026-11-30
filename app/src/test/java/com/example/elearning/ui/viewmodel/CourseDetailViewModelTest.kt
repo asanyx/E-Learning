@@ -8,6 +8,7 @@ import com.example.elearning.data.local.entity.MaterialEntity
 import com.example.elearning.data.repository.RoomMaterialRepository
 import com.example.elearning.domain.model.MaterialType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
@@ -27,14 +28,30 @@ class CourseDetailViewModelTest {
     @Before
     fun setup() = Dispatchers.setMain(StandardTestDispatcher())
 
-    private fun open(id: String) {
-        model = CourseDetailViewModel(id, "anna", courses, RoomMaterialRepository(FakeMaterials(), completions), quizzes)
+    private val downloads = FakeMaterialDownloadRepository()
+    private val network = FakeNetworkMonitor()
+    private fun TestScope.open(id: String) {
+        model = CourseDetailViewModel(id, "anna", courses, RoomMaterialRepository(FakeMaterials(), completions), quizzes, downloads, network, StandardTestDispatcher(testScheduler))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
     }
 
     @After
     fun cleanup() {
         model.viewModelScope.cancel()
         Dispatchers.resetMain()
+    }
+
+    @Test fun courseDownloadSkipsQueuedAndWorksOffline() = runTest {
+        open("1")
+        network.isOnline.value = false
+        model.downloadCourse()
+        model.downloadCourse()
+        assertEquals(DownloadBatchResult(1, true, false), model.batchResults.first())
+        assertEquals(listOf("enqueue:b"), downloads.calls)
+        downloads.state.value = com.example.elearning.data.download.DownloadState.Queued
+        model.downloadCourse()
+        assertEquals(DownloadBatchResult(0, true, false), model.batchResults.first())
+        assertEquals(1, downloads.calls.size)
     }
 
     @Test
@@ -90,9 +107,10 @@ class CourseDetailViewModelTest {
 private class FakeMaterials : MaterialDao {
     private val rows = listOf(
         MaterialEntity("a", "1", "Lekcja", "UNKNOWN", ""),
-        MaterialEntity("b", "1", "Dokument", "PDF", ""),
+        MaterialEntity("b", "1", "Dokument", "PDF", "https://example.org/a.pdf"),
         MaterialEntity("outside", "2", "Film", "VIDEO", "")
     )
+    override fun observeDownloaded() = flowOf(emptyList<com.example.elearning.data.local.dao.DownloadedRow>())
     override fun observeAll() = flowOf(rows)
     override fun observeByCourse(courseId: String) = flowOf(rows.filter { it.courseId == courseId })
     override fun observeById(id: String) = flowOf(rows.find { it.id == id })

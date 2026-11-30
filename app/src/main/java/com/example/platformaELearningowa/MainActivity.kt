@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) receive(intent)
+        (application as com.example.elearning.ElearningApp).container.foregroundCatalogSync.start()
         enableEdgeToEdge()
         setContent {
             ElearningTheme { AppNavHost(deepLinks) }

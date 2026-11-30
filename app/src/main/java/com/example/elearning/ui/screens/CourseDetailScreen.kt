@@ -7,6 +7,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.example.elearning.domain.download.DownloadPolicy
+import com.example.elearning.ui.viewmodel.DownloadBatchResult
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,9 +36,26 @@ fun CourseDetailScreen(
     onMaterialClick: (String) -> Unit,
     onQuizClick: (String) -> Unit,
     saveErrors: Flow<Unit> = emptyFlow(),
-    isOnline: Boolean = true
+    isOnline: Boolean = true,
+    downloadingCourse: Boolean = false,
+    batchResults: Flow<DownloadBatchResult> = emptyFlow(),
+    onDownloadCourse: () -> Unit = {},
+    onReload: () -> Unit = {}
 ) {
-    CompletionSnackbar(saveErrors) {
+    val context = LocalContext.current
+    val host = remember { SnackbarHostState() }
+    LaunchedEffect(batchResults, host) {
+        batchResults.collect { result ->
+            val message = when {
+                result.failed -> context.getString(R.string.batch_failed, result.count)
+                result.count == 0 -> context.getString(R.string.batch_done)
+                else -> context.getString(R.string.batch_count, result.count)
+            }
+            val hint = if (result.offline && result.count > 0) " " + context.getString(R.string.batch_wait) else ""
+            host.showSnackbar(message + hint)
+        }
+    }
+    CompletionSnackbar(saveErrors, host) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onBack) { Text(stringResource(R.string.profile_back)) }
@@ -41,6 +63,7 @@ fun CourseDetailScreen(
             }
             when {
                 uiState.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                uiState.loadError -> ErrorState(stringResource(R.string.downloads_load_error), onReload)
                 uiState.notFound -> Text(stringResource(R.string.detail_missing))
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
@@ -51,6 +74,9 @@ fun CourseDetailScreen(
                             progress = { uiState.completedCount.toFloat() / uiState.totalCount.coerceAtLeast(1) },
                             modifier = Modifier.fillMaxWidth()
                         )
+                    }
+                    if (uiState.materials.any { DownloadPolicy.isDownloadable(it.type, it.contentUrl) }) item {
+                        Button(onClick = onDownloadCourse, enabled = !downloadingCourse) { Text(stringResource(R.string.batch_download)) }
                     }
                     item { Text(stringResource(R.string.detail_materials), style = MaterialTheme.typography.titleMedium) }
                     if (uiState.materials.isEmpty()) item { Text(stringResource(R.string.detail_no_materials)) }
