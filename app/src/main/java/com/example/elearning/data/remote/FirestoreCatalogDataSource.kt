@@ -1,6 +1,5 @@
 package com.example.elearning.data.remote
 
-import android.util.Log
 import com.example.elearning.domain.catalog.*
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
@@ -28,7 +27,7 @@ class FirestoreCatalogDataSource(
 
     override suspend fun fetchSnapshot() = read {
         val meta = requireNotNull(fetchMeta().getOrThrow()) { "Brak wersji katalogu" }
-        val rejected = mutableListOf<Rejection>()
+        val skippedIds = mutableMapOf<String, MutableSet<String>>()
         suspend fun <T> collection(name: String, decode: (String, Map<String, Any?>) -> T): List<T> {
             val docs = db.collection(name).limit(CatalogValidator.LIMIT + 1L).get(Source.SERVER).awaitValue()
             require(docs.size() <= CatalogValidator.LIMIT) { "Przekroczony limit kolekcji" }
@@ -36,17 +35,15 @@ class FirestoreCatalogDataSource(
                 try {
                     decode(doc.id, requireNotNull(doc.data))
                 } catch (_: IllegalArgumentException) {
-                    rejected.add(Rejection(name, doc.id, "Niepoprawne pola lub typy"))
+                    skippedIds.getOrPut(name) { mutableSetOf() }.add(doc.id)
                     null
                 }
             }
         }
         val snapshot = CatalogSnapshot(meta.version, collection("courses", CatalogDocumentMapper::course),
             collection("materials", CatalogDocumentMapper::material), collection("quizzes", CatalogDocumentMapper::quiz),
-            collection("questions", CatalogDocumentMapper::question), rejected)
+            collection("questions", CatalogDocumentMapper::question), skippedIds = skippedIds)
         check(fetchMeta().getOrThrow() == meta) { "Wersja zmieniła się podczas odczytu" }
-        CatalogValidator.sanitize(snapshot).also {
-            if (it.rejected.isNotEmpty()) Log.w("Catalog", "Pominięte dokumenty katalogu: ${it.rejected.size}")
-        }
+        snapshot
     }
 }

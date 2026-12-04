@@ -17,8 +17,12 @@ data class CatalogSnapshot(
     val quizzes: List<RemoteQuiz> = emptyList(),
     val questions: List<RemoteQuestion> = emptyList(),
     val rejected: List<Rejection> = emptyList(),
-    val limitExceeded: Boolean = false
-)
+    val limitExceeded: Boolean = false,
+    val skippedIds: Map<String, Set<String>> = emptyMap()
+) {
+    val rejectedIds = rejected.groupBy { it.collection }
+        .mapValues { (_, rows) -> rows.map { it.id }.toSet() }
+}
 
 data class LocalMaterial(val document: RemoteMaterial, val isDownloaded: Boolean, val localPath: String?)
 data class LocalCatalog(

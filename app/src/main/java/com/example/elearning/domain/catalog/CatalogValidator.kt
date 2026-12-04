@@ -53,6 +53,7 @@ object CatalogValidator {
                 else -> null
             }
         }.sortedWith(compareBy({ it.order }, { it.id }))
-        return CatalogSnapshot(snapshot.version, courses, materials, quizzes, questions, rejected, overflow)
+        return snapshot.copy(courses = courses, materials = materials, quizzes = quizzes,
+            questions = questions, rejected = rejected, limitExceeded = overflow)
     }
 }

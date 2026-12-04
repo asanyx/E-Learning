@@ -15,12 +15,19 @@ class CatalogValidatorTest {
                 material.copy(id = "o", courseId = "missing")),
             listOf(quiz, quiz.copy(id = "bad", passThresholdPercent = 101), quiz.copy(id = "orphan", courseId = "missing")),
             listOf(question, question.copy(id = "index", correctIndex = 2), question.copy(id = "options", options = listOf("A")),
-                question.copy(id = "orphan", quizId = "bad")))
+                question.copy(id = "orphan", quizId = "bad")), skippedIds = mapOf("questions" to setOf("skipped")))
         val clean = CatalogValidator.sanitize(input)
         assertEquals(listOf(course), clean.courses)
         assertEquals(listOf(material), clean.materials)
         assertEquals(listOf(quiz), clean.quizzes)
         assertEquals(listOf(question), clean.questions)
+        assertEquals(mapOf(
+            "courses" to setOf("../c", "x".repeat(65)),
+            "materials" to setOf("x", "h", "o"),
+            "quizzes" to setOf("bad", "orphan"),
+            "questions" to setOf("index", "options", "orphan")
+        ), clean.rejectedIds)
+        assertEquals(input.skippedIds, clean.skippedIds)
         assertEquals(10, clean.rejected.size)
         assertTrue(clean.rejected.all { it.reason.isNotBlank() })
     }

@@ -1,6 +1,7 @@
 package com.example.elearning.data.repository
 
 import android.content.SharedPreferences
+import android.util.Log
 import com.example.elearning.data.local.ApplySummary
 import com.example.elearning.data.local.LocalCatalogStore
 import com.example.elearning.data.network.NetworkMonitor
@@ -16,7 +17,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface CatalogSyncResult {
-    data class Updated(val summary: ApplySummary, val newMaterials: List<NewMaterial>, val previousVersion: Long) : CatalogSyncResult
+    data class Updated(val summary: ApplySummary, val newMaterials: List<NewMaterial>, val previousVersion: Long,
+        val rejectedCount: Int = 0) : CatalogSyncResult
     data object UpToDate : CatalogSyncResult
     data object Offline : CatalogSyncResult
     data class Skipped(val reason: String) : CatalogSyncResult
@@ -93,10 +95,11 @@ class CatalogSyncer(
         if (snapshot.version < meta.version) return CatalogSyncResult.Skipped("Nieaktualna wersja")
         // diff waliduje i oczyszcza snapshot przed porównaniem z Room.
         val diff = CatalogMerger.diff(local.readLocal(), snapshot)
+        if (diff.rejectedCount > 0) Log.w("Catalog", "Pominięte dokumenty katalogu: ${diff.rejectedCount}")
         if (!diff.isSafeToApply) return CatalogSyncResult.Skipped("Niepełny lub uszkodzony katalog")
         if (currentUid() != uid) return CatalogSyncResult.Skipped("Zmieniono sesję")
         val summary = local.apply(diff)
         versions.save(snapshot.version)
-        return CatalogSyncResult.Updated(summary, diff.newMaterials, previousVersion)
+        return CatalogSyncResult.Updated(summary, diff.newMaterials, previousVersion, diff.rejectedCount)
     }
 }
