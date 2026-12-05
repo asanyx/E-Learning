@@ -199,4 +199,11 @@
     <string name="admin_write_error">Nie udało się zapisać</string>
     <string name="admin_pending">Zapisano w Firestore. Odśwież katalog, aby pobrać zmiany.</string>
     <string name="admin_saved">Zapisano zmiany</string>
+    <string name="publish_catalog">Opublikuj katalog lokalny w Firestore</string>
+    <string name="publish_description">Wyśle kursy, materiały i quizy z tego urządzenia do wspólnego katalogu</string>
+    <string name="publish_confirm">Opublikuj</string>
+    <string name="publish_warning">Katalog zdalny jest jeszcze pusty. Zapisanie zmiany bez publikacji kursów lokalnych spowoduje ich zniknięcie na wszystkich urządzeniach po synchronizacji.</string>
+    <string name="publish_and_save">Opublikuj i zapisz</string>
+    <string name="save_without_publish">Zapisz bez publikacji</string>
+    <string name="publish_summary">Kursy %1$d · Materiały %2$d · Quizy %3$d · Pytania %4$d · Pominięte %5$d</string>
 </resources>

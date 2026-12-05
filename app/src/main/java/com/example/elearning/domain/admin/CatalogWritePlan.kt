@@ -2,7 +2,7 @@ package com.example.elearning.domain.admin
 
 enum class WriteKind { Set, Delete }
 data class WriteOp(val kind: WriteKind, val collection: String, val id: String, val fields: Map<String, Any> = emptyMap())
-data class CatalogWritePlan(val ops: List<WriteOp>, val bumpVersion: Boolean = true)
+data class CatalogWritePlan(val ops: List<WriteOp>, val bumpVersion: Boolean = true, val summary: PublishSummary? = null)
 
 fun planCourseSave(draft: CourseDraft) = CatalogWritePlan(listOf(
     WriteOp(WriteKind.Set, "courses", draft.id ?: generateId("c_"), mapOf(
@@ -26,3 +26,8 @@ fun planCourseDelete(courseId: String, childMaterialIds: List<String>, childQuiz
 })
 
 fun chunkOps(ops: List<WriteOp>, size: Int = 400) = ops.chunked(size)
+
+fun CatalogWritePlan.batches(): List<List<WriteOp>> =
+    chunkOps(ops, if (bumpVersion) 399 else 400).ifEmpty {
+        if (bumpVersion) listOf(emptyList()) else emptyList()
+    }

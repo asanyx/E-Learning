@@ -80,8 +80,10 @@ class AppContainer(application: Application) {
     val quizResultRepository: QuizResultRepository = RoomQuizResultRepository(
         database.quizResultDao(), applicationScope
     )
+    private val remoteCatalog by lazy { FirestoreCatalogDataSource() }
+    private val localCatalog by lazy { CatalogApplier(database, materialDownloader) }
     val catalogSyncer by lazy {
-        CatalogSyncer(FirestoreCatalogDataSource(), CatalogApplier(database, materialDownloader),
+        CatalogSyncer(remoteCatalog, localCatalog,
             PreferenceCatalogVersion(application.getSharedPreferences("catalog_version", Application.MODE_PRIVATE)),
             networkMonitor, { authRepository.currentUser.first()?.uid }, { seedReady.await() })
     }
@@ -93,7 +95,8 @@ class AppContainer(application: Application) {
     )
     val adminCatalog by lazy {
         AdminCatalogRepository(adminRepository, FirestoreAdminCatalogDataSource(), catalogSyncer,
-            { id -> database.materialDao().observeByCourse(id).first().map { it.id } }, networkMonitor::onlineNow)
+            { id -> database.materialDao().observeByCourse(id).first().map { it.id } }, networkMonitor::onlineNow,
+            { seedReady.await(); localCatalog.readLocal() }, remoteCatalog::fetchMeta)
     }
     val catalogSyncScheduler by lazy { WorkManagerCatalogSyncScheduler(WorkManager.getInstance(application)) }
     val notificationHelper = NotificationHelper(application)

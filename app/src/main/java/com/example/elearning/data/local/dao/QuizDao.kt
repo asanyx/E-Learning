@@ -33,6 +33,6 @@ interface QuizDao {
     @Query("DELETE FROM questions WHERE id IN (:ids)")
     suspend fun deleteQuestions(ids: List<String>): Int
 
-    @Query("SELECT * FROM questions")
+    @Query("SELECT * FROM questions ORDER BY quizId, id")
     suspend fun allQuestions(): List<QuestionEntity>
 }

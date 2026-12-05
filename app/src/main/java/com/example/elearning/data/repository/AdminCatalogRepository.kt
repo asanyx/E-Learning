@@ -5,16 +5,20 @@ import com.example.elearning.data.remote.AdminError
 import com.example.elearning.data.remote.AdminResult
 import com.example.elearning.domain.admin.*
 import com.example.elearning.domain.catalog.CatalogValidator.idPattern
+import com.example.elearning.domain.catalog.LocalCatalog
+import com.example.elearning.data.remote.CatalogMeta
 import kotlinx.coroutines.CancellationException
 
-data class AdminReceipt(val id: String, val syncPending: Boolean)
+data class AdminReceipt(val id: String, val syncPending: Boolean, val summary: PublishSummary? = null)
 
 class AdminCatalogRepository(
     private val admin: AdminRepository,
     private val remote: AdminCatalogDataSource,
     private val syncer: CatalogSync,
     private val localMaterialIds: suspend (String) -> List<String>,
-    private val online: suspend () -> Boolean
+    private val online: suspend () -> Boolean,
+    private val readLocal: suspend () -> LocalCatalog,
+    private val fetchMeta: suspend () -> Result<CatalogMeta?>
 ) {
     private suspend fun write(errors: List<DraftError>, makePlan: suspend () -> AdminResult<CatalogWritePlan>): AdminResult<AdminReceipt> {
         if (!admin.isAdmin.value) return AdminResult.Failure(AdminError.NO_PERMISSION)
@@ -42,12 +46,22 @@ class AdminCatalogRepository(
             } catch (_: Exception) {
                 true
             }
-            return AdminResult.Success(AdminReceipt(plan.ops.last().id, pending))
+            return AdminResult.Success(AdminReceipt(plan.ops.lastOrNull()?.id.orEmpty(), pending, plan.summary))
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             return AdminResult.Failure(AdminError.UNKNOWN)
         }
+    }
+
+    suspend fun isRemoteCatalogEmpty(): Boolean? = if (!admin.isAdmin.value) null else fetchMeta().fold({ it == null }, { null })
+
+    suspend fun isLocalCatalogEmpty(): Boolean = readLocal().run {
+        courses.isEmpty() && materials.isEmpty() && quizzes.isEmpty() && questions.isEmpty()
+    }
+
+    suspend fun publishLocalCatalog() = write(emptyList()) {
+        AdminResult.Success(planPublishLocalCatalog(readLocal()))
     }
 
     suspend fun saveCourse(draft: CourseDraft) = write(AdminDraftValidator.validateCourse(draft)) {

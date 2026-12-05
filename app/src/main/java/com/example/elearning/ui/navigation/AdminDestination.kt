@@ -44,9 +44,33 @@ internal fun AdminDestination(container: AppContainer, uid: String?, nav: NavHos
             container.adminCatalog, container.applicationScope)
     }
     val state by model.state.collectAsStateWithLifecycle()
+    val saving by model.saving.collectAsStateWithLifecycle()
+    val finished by model.finished.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val result = finished?.result
+    val status = stringResource(when (result) {
+        is AdminResult.Success -> if (result.value.syncPending) R.string.admin_pending else R.string.admin_saved
+        is AdminResult.Failure -> when (result.error) {
+            AdminError.NO_PERMISSION -> R.string.admin_permission
+            AdminError.NETWORK -> R.string.admin_network
+            AdminError.UNKNOWN -> R.string.admin_write_error
+        }
+        else -> R.string.admin_write_error
+    })
+    val summary = (result as? AdminResult.Success)?.value?.summary
+    val message = if (summary == null) status else stringResource(R.string.publish_summary,
+        summary.courses, summary.materials, summary.quizzes, summary.questions, summary.rejected) +
+        (if (result.value.syncPending) "\n$status" else "")
     if (!editor) {
         val notice = entry.savedStateHandle.getStateFlow("syncPending", false).collectAsStateWithLifecycle()
-        val host = remember { SnackbarHostState() }
+        val host = snackbar
+        LaunchedEffect(finished) {
+            if (finished != null) {
+                model.consume()
+                scope.launch { host.showSnackbar(message) }
+            }
+        }
         val pendingMessage = stringResource(R.string.admin_pending)
         LaunchedEffect(notice.value) {
             if (notice.value) {
@@ -56,26 +80,13 @@ internal fun AdminDestination(container: AppContainer, uid: String?, nav: NavHos
         }
         Box(Modifier.fillMaxSize()) {
             AdminPanelScreen(state, { nav.navigate(Routes.adminCourse(it)) { launchSingleTop = true } },
-                { nav.navigate("admin/course/new") { launchSingleTop = true } }, model::reload, back)
+                { nav.navigate("admin/course/new") { launchSingleTop = true } }, model::reload, back, model::publish, saving)
             SnackbarHost(host, Modifier.align(Alignment.BottomCenter))
         }
         return
     }
+    val warning by model.warning.collectAsStateWithLifecycle()
     val id by model.courseId.collectAsStateWithLifecycle()
-    val saving by model.saving.collectAsStateWithLifecycle()
-    val finished by model.finished.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val result = finished?.result
-    val message = stringResource(when (result) {
-        is AdminResult.Success -> if (result.value.syncPending) R.string.admin_pending else R.string.admin_saved
-        is AdminResult.Failure -> when (result.error) {
-            AdminError.NO_PERMISSION -> R.string.admin_permission
-            AdminError.NETWORK -> R.string.admin_network
-            AdminError.UNKNOWN -> R.string.admin_write_error
-        }
-        else -> R.string.admin_write_error
-    })
     val materialSaved = finished?.action == AdminAction.MATERIAL_SAVE && result is AdminResult.Success
     LaunchedEffect(finished) {
         val event = finished ?: return@LaunchedEffect
@@ -99,4 +110,5 @@ internal fun AdminDestination(container: AppContainer, uid: String?, nav: NavHos
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
+    warning?.let { answer -> FirstSaveWarning { answer.complete(it) } }
 }

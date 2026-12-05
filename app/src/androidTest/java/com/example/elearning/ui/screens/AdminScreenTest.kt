@@ -24,6 +24,23 @@ class AdminScreenTest {
         compose.runOnIdle { assertEquals("c", opened) }
     }
 
+    @Test fun publicationRequiresConfirmation() {
+        var count = 0
+        compose.setContent { AdminPanelScreen(AdminCatalogState(false), {}, {}, {}, {}, { count++ }) }
+        text("Opublikuj katalog lokalny w Firestore").performClick()
+        text("Wyśle kursy, materiały i quizy z tego urządzenia do wspólnego katalogu").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(0, count) }
+        text("Opublikuj").performClick()
+        compose.runOnIdle { assertEquals(1, count) }
+    }
+
+    @Test fun warningOffersAllThreeChoices() {
+        compose.setContent { FirstSaveWarning {} }
+        listOf("Opublikuj i zapisz", "Zapisz bez publikacji", "Anuluj").forEach {
+            text(it).assertIsDisplayed().assertHasClickAction()
+        }
+    }
+
     @Test fun invalidCourseHighlightsFields() {
         compose.setContent {
             AdminCourseEditorScreen(null, null, emptyList(), emptyList(), false, false,

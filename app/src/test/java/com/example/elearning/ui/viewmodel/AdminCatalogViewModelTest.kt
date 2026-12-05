@@ -1,6 +1,9 @@
 package com.example.elearning.ui.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.example.elearning.domain.admin.SaveChoice
+import com.example.elearning.domain.catalog.LocalCatalog
+import com.example.elearning.domain.catalog.RemoteCourse
 import com.example.elearning.data.remote.AdminError
 import com.example.elearning.data.remote.AdminResult
 import com.example.elearning.data.repository.AdminFixture
@@ -38,6 +41,31 @@ class AdminCatalogViewModelTest {
         assertFalse(model.saving.value)
         assertEquals(f.plans.single().ops.single().id, model.courseId.value)
         assertEquals(listOf(true), f.forced)
+    }
+
+    @Test fun firstSaveWaitsForOneChoiceAndWritesOnce() = runTest {
+        open()
+        f.meta = Result.success(null)
+        f.local = LocalCatalog(courses = listOf(RemoteCourse("c", "Kurs", "", "Nauka")))
+        model.saveCourse(f.course)
+        runCurrent()
+        val cancelled = requireNotNull(model.warning.value)
+        cancelled.complete(SaveChoice.CANCEL)
+        runCurrent()
+        assertTrue(f.plans.isEmpty())
+        assertFalse(model.saving.value)
+
+        model.saveCourse(f.course)
+        runCurrent()
+        val confirmed = requireNotNull(model.warning.value)
+        assertTrue(confirmed.complete(SaveChoice.PUBLISH))
+        assertFalse(confirmed.complete(SaveChoice.SAVE))
+        model.saveCourse(f.course)
+        runCurrent()
+        assertEquals(2, f.plans.size)
+        assertEquals("c", f.plans.first().ops.single().id)
+        assertEquals(model.courseId.value, f.plans.last().ops.single().id)
+        assertEquals(listOf(true, true), f.forced)
     }
 
     @Test fun reportsWriteErrorsAndRejectsNonAdmin() = runTest {

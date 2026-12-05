@@ -7,6 +7,10 @@ import com.example.elearning.data.repository.*
 import com.example.elearning.domain.admin.*
 import com.example.elearning.domain.model.Course
 import com.example.elearning.domain.model.Material
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import com.example.elearning.data.remote.AdminError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -16,7 +20,7 @@ data class AdminCatalogState(
     val courses: List<Course> = emptyList(), val materials: List<Material> = emptyList()
 )
 
-enum class AdminAction { COURSE_SAVE, COURSE_DELETE, MATERIAL_SAVE, MATERIAL_DELETE }
+enum class AdminAction { PUBLISH, COURSE_SAVE, COURSE_DELETE, MATERIAL_SAVE, MATERIAL_DELETE }
 data class AdminCompletion(val action: AdminAction, val result: AdminResult<AdminReceipt>)
 
 class AdminCatalogViewModel(
@@ -43,13 +47,46 @@ class AdminCatalogViewModel(
     fun reload() { reloads.value++ }
     fun consume() { completion.value = null }
 
+    private val prompt = MutableStateFlow<CompletableDeferred<SaveChoice>?>(null)
+    val warning = prompt.asStateFlow()
+
+    fun publish() = submit(AdminAction.PUBLISH) { repository.publishLocalCatalog() }
+
     private fun submit(action: AdminAction, operation: suspend () -> AdminResult<AdminReceipt>) {
         if (completion.value != null || !busy.compareAndSet(false, true)) return
         applicationScope.launch {
             try {
-                val result = operation()
+                var publication: AdminReceipt? = null
+                if (action == AdminAction.COURSE_SAVE || action == AdminAction.MATERIAL_SAVE) {
+                    val empty = repository.isRemoteCatalogEmpty()
+                    val localEmpty = empty != true || repository.isLocalCatalogEmpty()
+                    if (decideSave(empty, localEmpty, null) == SaveDecision.ASK) {
+                        val answer = CompletableDeferred<SaveChoice>(viewModelScope.coroutineContext[Job])
+                        prompt.value = answer
+                        val decision = try { decideSave(empty, localEmpty, answer.await()) }
+                            finally { prompt.value = null }
+                        if (decision == SaveDecision.CANCEL) return@launch
+                        if (decision == SaveDecision.PUBLISH_AND_SAVE) {
+                            when (val published = repository.publishLocalCatalog()) {
+                                is AdminResult.Success -> publication = published.value
+                                else -> {
+                                    completion.value = AdminCompletion(action, published)
+                                    return@launch
+                                }
+                            }
+                        }
+                    }
+                }
+                val saved = operation()
+                val result = if (publication != null && saved is AdminResult.Success)
+                    AdminResult.Success(saved.value.copy(summary = publication.summary,
+                        syncPending = publication.syncPending || saved.value.syncPending)) else saved
                 if (action == AdminAction.COURSE_SAVE && result is AdminResult.Success) selected.value = result.value.id
                 completion.value = AdminCompletion(action, result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                completion.value = AdminCompletion(action, AdminResult.Failure(AdminError.UNKNOWN))
             } finally {
                 busy.value = false
             }

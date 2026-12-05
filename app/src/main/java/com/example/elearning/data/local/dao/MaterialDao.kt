@@ -14,7 +14,7 @@ interface MaterialDao {
     @Query("SELECT id, courseId, title, type, localPath FROM materials WHERE isDownloaded = 1 ORDER BY courseId, title, id")
     fun observeDownloaded(): Flow<List<DownloadedRow>>
 
-    @Query("SELECT * FROM materials")
+    @Query("SELECT * FROM materials ORDER BY courseId, id")
     fun observeAll(): Flow<List<MaterialEntity>>
 
     @Query("SELECT * FROM materials WHERE courseId = :courseId")

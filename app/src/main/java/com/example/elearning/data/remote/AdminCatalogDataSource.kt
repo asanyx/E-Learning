@@ -48,8 +48,7 @@ class FirestoreAdminCatalogDataSource(private val db: FirebaseFirestore = Fireba
     }
 
     override suspend fun apply(plan: CatalogWritePlan) = request {
-        val size = if (plan.bumpVersion) 399 else 400
-        for (ops in chunkOps(plan.ops, size)) {
+        for (ops in plan.batches()) {
             val batch = db.batch()
             for (op in ops) {
                 val doc = db.collection(op.collection).document(op.id)

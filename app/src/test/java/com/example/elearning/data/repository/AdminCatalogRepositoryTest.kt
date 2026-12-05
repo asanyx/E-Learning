@@ -2,6 +2,7 @@ package com.example.elearning.data.repository
 
 import com.example.elearning.data.remote.*
 import com.example.elearning.domain.admin.*
+import com.example.elearning.domain.catalog.*
 import com.example.elearning.domain.model.MaterialType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -16,7 +17,9 @@ internal class AdminFixture : AdminCatalogDataSource, CatalogSync, AdminReposito
     val forced = mutableListOf<Boolean>()
     var applied: AdminResult<Unit> = AdminResult.Success(Unit)
     var syncResult: CatalogSyncResult = CatalogSyncResult.UpToDate
-    val repo = AdminCatalogRepository(this, this, this, { listOf("a", "b") }, { online })
+    var local = LocalCatalog()
+    var meta: Result<CatalogMeta?> = Result.success(CatalogMeta(1))
+    val repo = AdminCatalogRepository(this, this, this, { listOf("a", "b") }, { online }, { local }, { meta })
     val course = CourseDraft(null, "Kurs", "", "Nauka")
     override suspend fun apply(plan: CatalogWritePlan): AdminResult<Unit> {
         plans.add(plan)
@@ -42,6 +45,35 @@ internal class AdminFixture : AdminCatalogDataSource, CatalogSync, AdminReposito
 
 class AdminCatalogRepositoryTest {
     private val f = AdminFixture()
+
+    @Test fun publishingOverwritesStableIdsAndRefreshesAfterEachCommit() = runTest {
+        f.local = LocalCatalog(courses = listOf(RemoteCourse("c", "Kurs", "", "Nauka")))
+        repeat(2) {
+            val receipt = (f.repo.publishLocalCatalog() as AdminResult.Success).value
+            assertEquals(PublishSummary(1, 0, 0, 0, 0), receipt.summary)
+        }
+        assertEquals(f.plans.first(), f.plans.last())
+        assertEquals(WriteKind.Set, f.plans.first().ops.single().kind)
+        assertEquals(listOf(true, true), f.forced)
+    }
+
+    @Test fun publicationErrorsDoNotStartSync() = runTest {
+        f.isAdmin.value = false
+        assertEquals(AdminResult.Failure(AdminError.NO_PERMISSION), f.repo.publishLocalCatalog())
+        assertTrue(f.plans.isEmpty())
+        f.isAdmin.value = true
+        f.applied = AdminResult.Failure(AdminError.NETWORK)
+        assertEquals(f.applied, f.repo.publishLocalCatalog())
+        assertTrue(f.forced.isEmpty())
+    }
+
+    @Test fun missingMetaAndReadFailureAreDistinct() = runTest {
+        assertEquals(false, f.repo.isRemoteCatalogEmpty())
+        f.meta = Result.success(null)
+        assertEquals(true, f.repo.isRemoteCatalogEmpty())
+        f.meta = Result.failure(java.io.IOException())
+        assertNull(f.repo.isRemoteCatalogEmpty())
+    }
 
     @Test fun validationAndRoleAndOfflineBlockWrites() = runTest {
         assertTrue(f.repo.saveCourse(f.course.copy(title = "")) is AdminResult.Invalid)

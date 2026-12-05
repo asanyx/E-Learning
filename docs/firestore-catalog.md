@@ -58,3 +58,13 @@ Każda partia Firestore mieści do 399 operacji na dokumentach katalogu. Ostatni
 Panel sortuje lokalną listę materiałów po ID i numeruje pozycje od 1. Room v1 nie przechowuje pola `order`. Przy zapisie panel odczytuje identyfikatory materiałów kursu z Room oraz wartości `order` z serwera. Nowy materiał dostaje maksimum powiększone o jeden (1 dla pustego kursu). Dla materiału obecnego wyłącznie w Room używana jest jego lokalna pozycja. Przy edycji istniejącego dokumentu zachowywane jest jego zdalne `order`.
 
 Po potwierdzeniu usunięcia kursu aplikacja odczytuje materiały i quizy tego kursu oraz osobno pytania każdego quizu. Usuwa pytania przed quizami, a kurs na końcu. Duże usunięcie publikuje stan pośredni po każdej partii. Po błędzie można ponowić usunięcie pozostałych dokumentów. Zapytania i kolejne partie nie tworzą wspólnej transakcji, więc podczas usuwania kursu należy zakończyć równoległą edycję jego zawartości.
+
+### Pierwszy zapis w pustym katalogu
+
+Dopóki na serwerze brakuje dokumentu `catalog/meta`, urządzenie zachowuje lokalne kursy startowe. Pierwszy zapis administracyjny tworzy ten dokument. Przy następnej synchronizacji urządzenia usuwają lokalne rekordy, których brakuje w katalogu zdalnym.
+
+Przed zapisem kursu lub materiału panel sprawdza metadane na serwerze. Jeśli dokumentu brakuje, a Room zawiera treści, administrator może opublikować katalog i następnie zapisać zmianę, zapisać samą zmianę albo anulować. Błąd odczytu metadanych oznacza stan nieznany i pozwala podjąć zwykłą próbę zapisu.
+
+Przycisk „Opublikuj katalog lokalny w Firestore” wysyła po potwierdzeniu aktualne kursy, materiały, quizy i pytania z Room. Materiały w kursie i pytania w quizie otrzymują pozycje od 1 według lokalnej kolejności po ID. Walidator pomija błędne rekordy. Snackbar podaje liczbę zapisów każdego typu i liczbę pominiętych rekordów.
+
+Każda zatwierdzona partia zawiera do 399 dokumentów treści oraz zwiększenie wersji. Publikacja pustego katalogu zapisuje samą wersję. Jeżeli późniejsza partia zawiedzie, wcześniejsze pozostają w Firestore. Ponowienie nadpisuje dokumenty o tych samych ID. Po powodzeniu wszystkich partii aplikacja wymusza synchronizację.
