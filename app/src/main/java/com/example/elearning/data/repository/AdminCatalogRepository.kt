@@ -1,0 +1,78 @@
+package com.example.elearning.data.repository
+
+import com.example.elearning.data.remote.AdminCatalogDataSource
+import com.example.elearning.data.remote.AdminError
+import com.example.elearning.data.remote.AdminResult
+import com.example.elearning.domain.admin.*
+import com.example.elearning.domain.catalog.CatalogValidator.idPattern
+import kotlinx.coroutines.CancellationException
+
+data class AdminReceipt(val id: String, val syncPending: Boolean)
+
+class AdminCatalogRepository(
+    private val admin: AdminRepository,
+    private val remote: AdminCatalogDataSource,
+    private val syncer: CatalogSync,
+    private val localMaterialIds: suspend (String) -> List<String>,
+    private val online: suspend () -> Boolean
+) {
+    private suspend fun write(errors: List<DraftError>, makePlan: suspend () -> AdminResult<CatalogWritePlan>): AdminResult<AdminReceipt> {
+        if (!admin.isAdmin.value) return AdminResult.Failure(AdminError.NO_PERMISSION)
+        if (errors.isNotEmpty()) return AdminResult.Invalid(errors)
+        try {
+            if (!online()) return AdminResult.Failure(AdminError.NETWORK)
+            val plan = when (val result = makePlan()) {
+                is AdminResult.Success -> result.value
+                is AdminResult.Invalid -> return result
+                is AdminResult.Failure -> return result
+            }
+            if (!admin.isAdmin.value) return AdminResult.Failure(AdminError.NO_PERMISSION)
+            when (val result = remote.apply(plan)) {
+                is AdminResult.Failure -> return result
+                is AdminResult.Invalid -> return result
+                is AdminResult.Success -> Unit
+            }
+            val pending = try {
+                when (syncer.sync(force = true)) {
+                    is CatalogSyncResult.Updated, CatalogSyncResult.UpToDate -> false
+                    else -> true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                true
+            }
+            return AdminResult.Success(AdminReceipt(plan.ops.last().id, pending))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return AdminResult.Failure(AdminError.UNKNOWN)
+        }
+    }
+
+    suspend fun saveCourse(draft: CourseDraft) = write(AdminDraftValidator.validateCourse(draft)) {
+        AdminResult.Success(planCourseSave(draft))
+    }
+
+    suspend fun saveMaterial(draft: MaterialDraft) = write(AdminDraftValidator.validateMaterial(draft)) {
+        when (val orders = remote.orders(draft.courseId)) {
+            is AdminResult.Failure -> orders
+            is AdminResult.Invalid -> orders
+            is AdminResult.Success -> {
+                // Room v1 zna tylko lokalną pozycję według ID. Uzgadniamy ją ze zdalnym order.
+                val order = if (draft.id == null) {
+                    val local = localMaterialIds(draft.courseId).sorted().mapIndexed { index, id ->
+                        orders.value[id] ?: index + 1
+                    }
+                    Math.addExact((local + orders.value.values).maxOrNull() ?: 0, 1)
+                } else orders.value[draft.id] ?: requireNotNull(draft.order)
+                AdminResult.Success(planMaterialSave(draft.copy(order = order)))
+            }
+        }
+    }
+
+    private fun idErrors(id: String) = if (idPattern.matches(id)) emptyList() else listOf(DraftError.ID)
+
+    suspend fun deleteCourse(id: String) = write(idErrors(id)) { remote.deletionPlan(id) }
+    suspend fun deleteMaterial(id: String) = write(idErrors(id)) { AdminResult.Success(planMaterialDelete(id)) }
+}

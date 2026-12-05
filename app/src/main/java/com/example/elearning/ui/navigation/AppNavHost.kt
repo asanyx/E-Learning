@@ -303,6 +303,15 @@ fun AppNavHost(deepLinks: DeepLinkViewModel) {
                         if (id == null) model.deleteAll() else model.deleteOne(id)
                     }, errors = model.deleteErrors)
             }
+            composable(Routes.Admin) { panel ->
+                AdminDestination(container, state.user?.uid, nav, panel, editor = false)
+            }
+            composable(Routes.AdminCourse, arguments = listOf(navArgument("existing") {
+                type = NavType.BoolType
+                defaultValue = false
+            })) { editor ->
+                AdminDestination(container, state.user?.uid, nav, editor, editor = true)
+            }
             composable(Routes.Profile) {
                 val user = state.user ?: return@composable
                 var name by rememberSaveable(user.uid, user.name) { mutableStateOf(user.name) }
@@ -312,6 +321,7 @@ fun AppNavHost(deepLinks: DeepLinkViewModel) {
                     ProfileViewModel(container.adminRepository, flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
                 }
                 ProfileScreen(
+                    onAdmin = { nav.navigate(Routes.Admin) { launchSingleTop = true } },
                     profile = profile.uiState.collectAsStateWithLifecycle(ProfileUiState()).value,
                     downloads = downloads.uiState.collectAsStateWithLifecycle().value,
                     onDownloads = { nav.navigate(Routes.Downloads) { launchSingleTop = true } },

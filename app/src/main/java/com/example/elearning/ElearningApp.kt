@@ -19,6 +19,8 @@ import com.example.elearning.data.sync.observeCatalogSchedule
 import com.example.elearning.notifications.NotificationHelper
 import com.example.elearning.worker.CatalogSyncTask
 import kotlinx.coroutines.CoroutineStart
+import com.example.elearning.data.remote.FirestoreAdminCatalogDataSource
+import com.example.elearning.data.repository.AdminCatalogRepository
 import android.app.Application
 import android.util.Log
 import androidx.work.WorkManager
@@ -89,6 +91,10 @@ class AppContainer(application: Application) {
     val adminRepository: AdminRepository = FirestoreAdminRepository(
         authRepository.currentUser.map { it?.uid }, applicationScope
     )
+    val adminCatalog by lazy {
+        AdminCatalogRepository(adminRepository, FirestoreAdminCatalogDataSource(), catalogSyncer,
+            { id -> database.materialDao().observeByCourse(id).first().map { it.id } }, networkMonitor::onlineNow)
+    }
     val catalogSyncScheduler by lazy { WorkManagerCatalogSyncScheduler(WorkManager.getInstance(application)) }
     val notificationHelper = NotificationHelper(application)
     internal val catalogSyncTask by lazy {

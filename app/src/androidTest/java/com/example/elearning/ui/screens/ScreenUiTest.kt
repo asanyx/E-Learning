@@ -301,7 +301,10 @@ class ScreenUiTest {
             "Admin: wgraj katalog startowy do Firestore", "Admin: dodaj przykładowy materiał",
             "Synchronizuj katalog w tle teraz"
         )
+        text("Panel administratora").assertDoesNotExist()
         tools.forEach { text(it).assertDoesNotExist() }
+        compose.runOnIdle { role = ProfileUiState(isAdmin = true) }
+        text("Panel administratora").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { role = ProfileUiState(isAdmin = true, showDevTools = true) }
         tools.forEach { text(it).performScrollTo().assertIsDisplayed() }
     }

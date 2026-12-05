@@ -4,7 +4,7 @@ import com.example.elearning.domain.download.isSafeExternalUrl
 
 object CatalogValidator {
     const val LIMIT = 500
-    private val idPattern = Regex("[A-Za-z0-9_-]{1,64}")
+    val idPattern = Regex("[A-Za-z0-9_-]{1,64}")
 
     fun sanitize(snapshot: CatalogSnapshot): CatalogSnapshot {
         val rejected = snapshot.rejected.toMutableList()

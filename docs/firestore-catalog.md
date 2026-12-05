@@ -48,3 +48,13 @@ Aplikacja sprawdza wersję także po uruchomieniu z aktywną sesją i po zalogow
 ## Trwałość identyfikatorów i wyników
 
 Identyfikatory treści są trwałe. Po usunięciu kursu, materiału, quizu lub pytania nadaj nowej treści nowy identyfikator. Kolejność treści planuj w identyfikatorach materiałów i pytań (np. `m01`, `m02`). Room v1 nie zapisuje pola `order`. Aplikacja odczytuje pytania według ID. Zapytanie o materiały kursu nie zawiera `ORDER BY`, więc ich wyświetlanie według ID nie jest gwarantowane. Wyniki quizów stanowią ewidencję użytkownika. Sam zapis wyniku nie jest dowodem uzyskania oceny.
+
+## Panel administratora
+
+W profilu osoby z uprawnieniami administratora znajduje się „Panel administratora”. Pokazuje kursy z Room. Można utworzyć kurs, zmienić jego tytuł, opis i kategorię, a po zapisaniu dodawać, edytować i usuwać materiały. Materiał tekstowy zawiera treść lekcji, a PDF i wideo wymagają adresu HTTPS. Edycja quizów i pytań należy do A3.
+
+Każda partia Firestore mieści do 399 operacji na dokumentach katalogu. Ostatnią operacją jest atomowe zwiększenie `catalog/meta.version` o jeden. Po zatwierdzeniu wszystkich partii aplikacja wymusza synchronizację Room. Jeśli odświeżenie się nie powiedzie, panel informuje o zapisaniu zmian na serwerze. Istniejące zabezpieczenie synchronizacji odrzuca pusty katalog, więc usunięcie ostatniego kursu może pozostawić lokalną kopię do czasu opublikowania kolejnego kursu.
+
+Panel sortuje lokalną listę materiałów po ID i numeruje pozycje od 1. Room v1 nie przechowuje pola `order`. Przy zapisie panel odczytuje identyfikatory materiałów kursu z Room oraz wartości `order` z serwera. Nowy materiał dostaje maksimum powiększone o jeden (1 dla pustego kursu). Dla materiału obecnego wyłącznie w Room używana jest jego lokalna pozycja. Przy edycji istniejącego dokumentu zachowywane jest jego zdalne `order`.
+
+Po potwierdzeniu usunięcia kursu aplikacja odczytuje materiały i quizy tego kursu oraz osobno pytania każdego quizu. Usuwa pytania przed quizami, a kurs na końcu. Duże usunięcie publikuje stan pośredni po każdej partii. Po błędzie można ponowić usunięcie pozostałych dokumentów. Zapytania i kolejne partie nie tworzą wspólnej transakcji, więc podczas usuwania kursu należy zakończyć równoległą edycję jego zawartości.

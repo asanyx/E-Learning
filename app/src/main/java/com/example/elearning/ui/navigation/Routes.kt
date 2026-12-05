@@ -3,6 +3,10 @@ package com.example.elearning.ui.navigation
 import android.net.Uri
 
 object Routes {
+    const val Admin = "admin"
+    const val AdminCourse = "admin/course/{courseId}?existing={existing}"
+    fun adminCourse(id: String) = "admin/course/$id" + if (id == "new") "?existing=true" else ""
+
     const val ForgotPassword = "forgotPassword"
     const val Login = "login"
     const val Register = "register"

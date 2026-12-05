@@ -34,7 +34,8 @@ fun ProfileScreen(
     onBack: () -> Unit,
     downloads: DownloadsUiState = DownloadsUiState(),
     onDownloads: () -> Unit = {},
-    profile: ProfileUiState = ProfileUiState()
+    profile: ProfileUiState = ProfileUiState(),
+    onAdmin: () -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
     Box(Modifier.fillMaxSize()) {
@@ -69,6 +70,7 @@ fun ProfileScreen(
                         else stringResource(R.string.downloads_summary, downloads.fileCount,
                             formatBytes(downloads.totalBytes)))
                 }
+                if (profile.isAdmin) AdminButton(R.string.admin_panel, action = onAdmin)
                 NotificationProfileControls()
                 if (profile.showDevTools) {
                     Text(stringResource(R.string.profile_dev_tools), style = MaterialTheme.typography.titleMedium)
