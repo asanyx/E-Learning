@@ -23,5 +23,6 @@ internal fun AuthError.messageRes(): Int = when (this) {
     AuthError.EMAIL_ALREADY_IN_USE -> R.string.auth_email_already_in_use
     AuthError.WEAK_PASSWORD -> R.string.auth_weak_password
     AuthError.NETWORK -> R.string.auth_network
+    AuthError.TOO_MANY_REQUESTS -> R.string.auth_too_many_requests
     AuthError.UNKNOWN -> R.string.auth_unknown
 }

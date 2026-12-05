@@ -157,4 +157,11 @@
     <string name="batch_wait">Pobieranie ruszy po połączeniu</string>
     <string name="batch_done">Wszystkie materiały są już pobrane</string>
     <string name="batch_failed">Nie udało się zlecić wszystkich pobrań. Zlecono: %1$d</string>
+    <string name="auth_forgot">Nie pamiętasz hasła?</string>
+    <string name="reset_title">Reset hasła</string>
+    <string name="reset_send">Wyślij link</string>
+    <string name="reset_cooldown">Wyślij ponownie za %1$d s</string>
+    <string name="reset_success">Jeśli konto o tym adresie istnieje, wysłaliśmy wiadomość z linkiem do zmiany hasła. Sprawdź także folder Spam.</string>
+    <string name="reset_login">Wróć do logowania</string>
+    <string name="auth_too_many_requests">Zbyt wiele prób. Spróbuj ponownie za kilka minut.</string>
 </resources>

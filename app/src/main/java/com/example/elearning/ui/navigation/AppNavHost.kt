@@ -39,6 +39,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.elearning.ui.screens.ForgotPasswordScreen
+import com.example.elearning.ui.viewmodel.ForgotPasswordViewModel
 import com.example.elearning.ui.screens.LoginScreen
 import com.example.elearning.ui.screens.RegisterScreen
 import com.example.elearning.ui.screens.CourseListScreen
@@ -69,7 +71,7 @@ fun AppNavHost(deepLinks: DeepLinkViewModel) {
     }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    val isAuthRoute = route == Routes.Login || route == Routes.Register
+    val isAuthRoute = route == Routes.Login || route == Routes.Register || route == Routes.ForgotPassword
 
     LaunchedEffect(entry) {
         if (isAuthRoute || route == Routes.Profile) auth.clearErrors()
@@ -112,12 +114,35 @@ fun AppNavHost(deepLinks: DeepLinkViewModel) {
             OfflineBanner()
         }
         NavHost(nav, startDestination = startDestination, modifier = Modifier.weight(1f)) {
-            composable(Routes.Login) {
+            composable(Routes.Login) { loginEntry ->
                 LoginScreen(
                     uiState = state,
                     onLogin = auth::login,
-                    onRegister = { nav.navigate(Routes.Register) { launchSingleTop = true } }
+                    onRegister = { nav.navigate(Routes.Register) { launchSingleTop = true } },
+                    onForgotPassword = { email ->
+                        loginEntry.savedStateHandle["resetEmail"] = email
+                        nav.navigate(Routes.ForgotPassword) { launchSingleTop = true }
+                    }
                 )
+            }
+            composable(Routes.ForgotPassword) { resetEntry ->
+                if (state.user != null) return@composable
+                val model: ForgotPasswordViewModel = viewModel(factory = remember(resetEntry) {
+                    val email = nav.previousBackStackEntry?.savedStateHandle?.get<String>("resetEmail").orEmpty()
+                    ForgotPasswordViewModel.Factory(container.authRepository, email)
+                })
+                val back: () -> Unit = {
+                    if (nav.currentBackStackEntry == resetEntry) {
+                        if (nav.previousBackStackEntry != null) nav.popBackStack()
+                        else nav.navigate(Routes.Login) {
+                            popUpTo(Routes.ForgotPassword) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                BackHandler(onBack = back)
+                ForgotPasswordScreen(model.uiState.collectAsStateWithLifecycle().value,
+                    model::setEmail, model::sendReset, back)
             }
             composable(Routes.Register) {
                 RegisterScreen(

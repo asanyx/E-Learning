@@ -1,5 +1,6 @@
 package com.example.elearning.ui.viewmodel
 
+import com.example.elearning.data.repository.AuthActionResult
 import com.example.elearning.data.repository.AuthRepository
 import com.example.elearning.data.repository.AuthResult
 import com.example.elearning.domain.model.AuthUser
@@ -12,6 +13,14 @@ internal class FakeAuthRepository : AuthRepository {
     var calls = 0
     var result: AuthResult = AuthResult.Success(account)
     val responseReady = CompletableDeferred<Unit>()
+
+    var resetResult: AuthActionResult = AuthActionResult.Success
+
+    override suspend fun sendPasswordReset(email: String): AuthActionResult {
+        calls++
+        responseReady.await()
+        return resetResult
+    }
 
     private suspend fun authenticate(): AuthResult {
         calls++

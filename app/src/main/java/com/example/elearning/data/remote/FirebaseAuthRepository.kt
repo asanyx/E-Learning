@@ -5,6 +5,8 @@ import com.example.elearning.data.repository.AuthResult
 import com.example.elearning.domain.AuthError
 import com.example.elearning.domain.model.AuthUser
 import kotlinx.coroutines.CancellationException
+import com.example.elearning.data.repository.AuthActionResult
+import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.*
 import kotlinx.coroutines.channels.awaitClose
@@ -34,6 +36,15 @@ class FirebaseAuthRepository(
         auth.currentUser?.saveName(name)
     }
 
+    override suspend fun sendPasswordReset(email: String): AuthActionResult = try {
+        auth.sendPasswordResetEmail(email.trim()).awaitValue()
+        AuthActionResult.Success
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        resetFailureResult(error.javaClass)
+    }
+
     override suspend fun signOut() = auth.signOut()
 
     private suspend fun FirebaseUser.saveName(name: String): AuthUser {
@@ -49,12 +60,20 @@ class FirebaseAuthRepository(
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: Exception) {
-        AuthResult.Failure(when (error) {
-            is FirebaseAuthWeakPasswordException -> AuthError.WEAK_PASSWORD
-            is FirebaseAuthInvalidCredentialsException, is FirebaseAuthInvalidUserException -> AuthError.INVALID_CREDENTIALS
-            is FirebaseAuthUserCollisionException -> AuthError.EMAIL_ALREADY_IN_USE
-            is FirebaseNetworkException -> AuthError.NETWORK
-            else -> AuthError.UNKNOWN
-        })
+        AuthResult.Failure(mapAuthError(error.javaClass))
     }
+}
+
+internal fun resetFailureResult(type: Class<out Exception>): AuthActionResult =
+    if (FirebaseAuthInvalidUserException::class.java.isAssignableFrom(type)) AuthActionResult.Success
+    else AuthActionResult.Failure(mapAuthError(type))
+
+private fun mapAuthError(type: Class<out Exception>): AuthError = when {
+    FirebaseAuthWeakPasswordException::class.java.isAssignableFrom(type) -> AuthError.WEAK_PASSWORD
+    FirebaseAuthInvalidCredentialsException::class.java.isAssignableFrom(type) ||
+        FirebaseAuthInvalidUserException::class.java.isAssignableFrom(type) -> AuthError.INVALID_CREDENTIALS
+    FirebaseAuthUserCollisionException::class.java.isAssignableFrom(type) -> AuthError.EMAIL_ALREADY_IN_USE
+    FirebaseNetworkException::class.java.isAssignableFrom(type) -> AuthError.NETWORK
+    FirebaseTooManyRequestsException::class.java.isAssignableFrom(type) -> AuthError.TOO_MANY_REQUESTS
+    else -> AuthError.UNKNOWN
 }

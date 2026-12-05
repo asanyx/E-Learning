@@ -37,7 +37,7 @@ class ScreenUiTest {
     @Test fun loginShowsFieldErrorsAndAuthenticationFailure() {
         val state = AuthUiState(validationErrors = listOf(ValidationError.EMPTY_EMAIL, ValidationError.EMPTY_PASSWORD),
             authError = AuthError.NETWORK)
-        render { LoginScreen(state, { _, _ -> }, {}) }
+        render { LoginScreen(state, { _, _ -> }, {}, {}) }
         val empty = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(""))
         compose.onNode(hasSetTextAction() and hasText("E-mail")).assert(empty).assert(hasText("Podaj adres e-mail."))
         compose.onNode(hasSetTextAction() and hasText("Hasło")).assert(empty).assert(hasText("Podaj hasło."))
@@ -47,7 +47,7 @@ class ScreenUiTest {
     @Test fun loginTogglesPasswordSubmitsValuesAndDisablesWhileLoading() {
         var loading by mutableStateOf(false)
         var credentials: Pair<String, String>? = null
-        render { LoginScreen(AuthUiState(isLoading = loading), { email, password -> credentials = email to password }, {}) }
+        render { LoginScreen(AuthUiState(isLoading = loading), { email, password -> credentials = email to password }, {}, {}) }
         text("E-mail").performTextInput("a@example.org")
         val password = compose.onNode(hasSetTextAction() and hasText("Hasło"))
         password.performTextInput("abc12345")
@@ -65,6 +65,20 @@ class ScreenUiTest {
             loading = true
         }
         text("Zaloguj").assertIsNotEnabled()
+    }
+
+    @Test fun resetShowsValidationAndBlocksSendingDuringCooldown() {
+        var state by mutableStateOf(ForgotPasswordUiState(validationErrors = listOf(ValidationError.EMPTY_EMAIL)))
+        var sends = 0
+        render { ForgotPasswordScreen(state, {}, { sends++ }, {}) }
+        compose.onNode(hasSetTextAction() and hasText("E-mail")).assert(hasText("Podaj adres e-mail."))
+        text("Wyślij link").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(1, sends)
+            state = ForgotPasswordUiState(sent = true, cooldownSeconds = 45)
+        }
+        text("Jeśli konto o tym adresie istnieje, wysłaliśmy wiadomość z linkiem do zmiany hasła. Sprawdź także folder Spam.").assertExists()
+        text("Wyślij ponownie za 45 s").assertIsNotEnabled()
     }
 
     @Test fun registrationShowsErrorsForNameAndConfirmation() {

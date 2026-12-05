@@ -3,6 +3,7 @@ package com.example.elearning.ui.navigation
 import android.net.Uri
 
 object Routes {
+    const val ForgotPassword = "forgotPassword"
     const val Login = "login"
     const val Register = "register"
     const val CourseList = "courses"

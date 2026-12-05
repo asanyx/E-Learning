@@ -1,5 +1,8 @@
 package com.example.elearning.ui.screens
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.input.KeyboardType
@@ -15,7 +18,8 @@ import com.example.platformaELearningowa.R
 fun LoginScreen(
     uiState: AuthUiState,
     onLogin: (email: String, password: String) -> Unit,
-    onRegister: () -> Unit
+    onRegister: () -> Unit,
+    onForgotPassword: (String) -> Unit
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -30,6 +34,9 @@ fun LoginScreen(
             error = uiState.validationErrors.firstOrNull {
                 it == ValidationError.EMPTY_PASSWORD || it == ValidationError.PASSWORD_TOO_SHORT || it == ValidationError.PASSWORD_NEEDS_LETTER_AND_DIGIT
             }, onDone = submit)
+        TextButton(onClick = { onForgotPassword(email) }, enabled = !uiState.isLoading) {
+            Text(stringResource(R.string.auth_forgot))
+        }
     }
 }
 
@@ -37,7 +44,7 @@ fun LoginScreen(
 @Composable
 private fun LoginEmptyPreview() {
     ElearningTheme {
-        LoginScreen(AuthUiState(), { _, _ -> }, {})
+        LoginScreen(AuthUiState(), { _, _ -> }, {}, {})
     }
 }
 
@@ -45,6 +52,6 @@ private fun LoginEmptyPreview() {
 @Composable
 private fun LoginErrorsPreview() {
     ElearningTheme {
-        LoginScreen(AuthUiState(validationErrors = listOf(ValidationError.EMPTY_EMAIL), authError = AuthError.NETWORK), { _, _ -> }, {})
+        LoginScreen(AuthUiState(validationErrors = listOf(ValidationError.EMPTY_EMAIL), authError = AuthError.NETWORK), { _, _ -> }, {}, {})
     }
 }
