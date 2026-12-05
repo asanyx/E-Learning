@@ -1,5 +1,6 @@
 package com.example.elearning.data.download
 
+import androidx.core.content.edit
 import android.content.SharedPreferences
 import androidx.work.NetworkType
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +19,7 @@ class DownloadPreferences(private val prefs: SharedPreferences) : DownloadSettin
     private val state = MutableStateFlow(prefs.getBoolean(key, false))
     override val wifiOnly = state.asStateFlow()
     override fun setWifiOnly(value: Boolean) {
-        prefs.edit().putBoolean(key, value).apply()
+        prefs.edit { putBoolean(key, value) }
         state.value = value
     }
 }

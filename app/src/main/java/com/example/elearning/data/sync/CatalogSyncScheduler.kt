@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit
 
 interface CatalogSyncScheduler {
     suspend fun schedulePeriodic()
+    suspend fun cancelNow()
     suspend fun cancelPeriodic()
     suspend fun runNow()
 }
@@ -20,7 +21,10 @@ internal suspend fun observeCatalogSchedule(uids: Flow<String?>, scheduler: Cata
     uids.distinctUntilChanged().collect { uid ->
         when (scheduleAction(uid)) {
             ScheduleAction.SCHEDULE -> scheduler.schedulePeriodic()
-            ScheduleAction.CANCEL -> scheduler.cancelPeriodic()
+            ScheduleAction.CANCEL -> {
+                scheduler.cancelPeriodic()
+                scheduler.cancelNow()
+            }
         }
     }
 }
@@ -41,11 +45,17 @@ class WorkManagerCatalogSyncScheduler(private val manager: WorkManager) : Catalo
         manager.cancelUniqueWork(periodicName).await()
     }
 
+    private val oneTimeName = "catalog-sync-now"
+
+    override suspend fun cancelNow() {
+        manager.cancelUniqueWork(oneTimeName).await()
+    }
+
     override suspend fun runNow() {
         val work = OneTimeWorkRequestBuilder<CatalogSyncWorker>()
             .setConstraints(connected)
             .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
             .build()
-        manager.enqueueUniqueWork("catalog-sync-now", ExistingWorkPolicy.KEEP, work).await()
+        manager.enqueueUniqueWork(oneTimeName, ExistingWorkPolicy.KEEP, work).await()
     }
 }

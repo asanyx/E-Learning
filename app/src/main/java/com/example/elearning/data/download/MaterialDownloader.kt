@@ -22,11 +22,15 @@ sealed interface DownloadResult {
     data class Failed(val reason: String) : DownloadResult
 }
 
+// Budżet obejmuje miejsce dostępne do zapisu bez usuwania danych z pamięci podręcznej.
+@android.annotation.SuppressLint("UsableSpace")
+private fun availableDownloadBytes(directory: File) = directory.usableSpace
+
 class MaterialDownloader(
     private val fetcher: HttpFetcher,
     private val directory: File,
     private val store: DownloadStore,
-    private val usableSpace: (File) -> Long = { it.usableSpace }
+    private val usableSpace: (File) -> Long = ::availableDownloadBytes
 ) {
     // Sprzątanie, usuwanie i pobieranie współdzielą katalog oraz budżet wolnego miejsca.
     private val lock = Mutex()

@@ -1,5 +1,5 @@
-<resources>
-    <string name="app_name">platformaE-Learningowa</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">Platforma e-learningowa</string>
     <string name="auth_name">Imię</string>
     <string name="auth_email">E-mail</string>
     <string name="auth_password">Hasło</string>
@@ -95,7 +95,7 @@
     <string name="completion_save_failed">Nie udało się zapisać zmiany</string>
     <string name="offline">Tryb offline</string>
     <string name="download">Pobierz na urządzenie</string>
-    <string name="queued">Oczekuje na połączenie...</string>
+    <string name="queued">Oczekuje na połączenie…</string>
     <string name="cancel_download">Anuluj</string>
     <string name="downloading">Pobieranie…</string>
     <string name="percent">Pobieranie: %1$d%%</string>
@@ -111,10 +111,9 @@
     <string name="missing_file">Plik nie został znaleziony</string>
     <string name="load_material_error">Nie udało się wczytać materiału</string>
     <string name="offline_banner">Brak połączenia z internetem. Dostępne są pobrane materiały i quizy.</string>
-    <string name="offline_icon">Brak połączenia</string>
     <string name="material_internet_hint">Ten materiał wymaga internetu. Pobierz go, gdy będziesz online.</string>
     <string name="requires_internet">Wymaga internetu</string>
-    <string name="new_materials">Nowe materiały</string>
+    <string name="new_materials" tools:ignore="Typos">Nowe materiały</string>
     <string name="new_materials_description">Powiadomienia o nowych materiałach w kursach</string>
     <string name="notification_reason">Powiadomimy Cię o nowych materiałach w kursach</string>
     <string name="notification_enable">Włącz</string>
@@ -132,7 +131,7 @@
     <string name="fcm_copy_failed">Nie udało się skopiować tokenu</string>
     <string name="course_unavailable">Ten kurs nie jest jeszcze dostępny na tym urządzeniu.</string>
     <string name="catalog_refresh">Odśwież katalog</string>
-    <string name="catalog_updated">Zaktualizowano katalog. Nowe materiały: %1$d</string>
+    <string name="catalog_updated" tools:ignore="Typos">Zaktualizowano katalog. Nowe materiały: %1$d</string>
     <string name="catalog_current">Katalog jest aktualny</string>
     <string name="catalog_offline">Brak połączenia z internetem</string>
     <string name="catalog_error">Nie udało się zaktualizować katalogu</string>
@@ -146,7 +145,7 @@
     <string name="downloads_title">Pobrane materiały</string>
     <string name="downloads_space">Zajęte miejsce: %1$s</string>
     <string name="downloads_files">Pliki: %1$d</string>
-    <string name="downloads_wifi">Pobieraj tylko przez Wi-Fi</string>
+    <string name="downloads_wifi">Pobieraj tylko w sieci bez limitu transferu (np. Wi-Fi)</string>
     <string name="downloads_empty">Brak pobranych materiałów</string>
     <string name="downloads_delete_all">Usuń wszystkie</string>
     <string name="downloads_confirm_all">Usunąć wszystkie pobrane materiały?</string>

@@ -4,7 +4,7 @@ import android.content.ActivityNotFoundException
 import com.example.elearning.domain.network.Availability
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.annotation.StringRes
 import androidx.core.content.FileProvider
 import androidx.compose.runtime.*
@@ -49,6 +49,11 @@ fun MaterialScreen(
 ) {
     val material = uiState.material
     val context = LocalContext.current
+    val openErrors = mapOf(
+        R.string.missing_file to stringResource(R.string.missing_file),
+        R.string.material_invalid_link to stringResource(R.string.material_invalid_link),
+        R.string.material_no_app to stringResource(R.string.material_no_app)
+    )
     val host = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val failure = stringResource(R.string.download_failure)
@@ -77,7 +82,7 @@ fun MaterialScreen(
                                     val result = openMaterial(context, material, downloadState.takeIf { allowed })
                                     if (result != null) {
                                         if (result == R.string.missing_file) onDelete()
-                                        scope.launch { host.showSnackbar(context.getString(result)) }
+                                        scope.launch { host.showSnackbar(openErrors.getValue(result)) }
                                     }
                                 }) { Text(stringResource(label)) }
                                 if (!canOpen) Text(stringResource(R.string.material_internet_hint))
@@ -172,7 +177,7 @@ private fun openMaterial(context: Context, material: Material, state: DownloadSt
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     } else {
         if (!isSafeExternalUrl(material.contentUrl)) return R.string.material_invalid_link
-        intent.data = Uri.parse(material.contentUrl).normalizeScheme()
+        intent.data = material.contentUrl.toUri().normalizeScheme()
     }
     return try {
         context.startActivity(intent)

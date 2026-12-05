@@ -1,5 +1,6 @@
 package com.example.elearning.ui.screens
 
+import androidx.core.content.edit
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.PersistableBundle
@@ -34,6 +35,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun NotificationPermissionPrompt() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("notifications", Context.MODE_PRIVATE) }
     var visible by rememberSaveable {
@@ -42,7 +44,7 @@ internal fun NotificationPermissionPrompt() {
                 PackageManager.PERMISSION_GRANTED, prefs.getBoolean("alreadyAsked", false)))
     }
     if (!visible) return
-    LaunchedEffect(Unit) { prefs.edit().putBoolean("alreadyAsked", true).apply() }
+    LaunchedEffect(Unit) { prefs.edit { putBoolean("alreadyAsked", true) } }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     AlertDialog(
         onDismissRequest = { visible = false },
@@ -80,11 +82,14 @@ internal fun NotificationProfileControls() {
 
     if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
         val scope = rememberCoroutineScope()
+        val clipLabel = stringResource(R.string.fcm_clip_label)
+        val testTitle = stringResource(R.string.notification_test_title)
+        val testBody = stringResource(R.string.notification_test_body)
         OutlinedButton(onClick = {
             scope.launch {
                 val status = try {
                     val token = FirebaseMessaging.getInstance().token.awaitValue()
-                    val clip = ClipData.newPlainText(context.getString(R.string.fcm_clip_label), token)
+                    val clip = ClipData.newPlainText(clipLabel, token)
                     clip.description.extras = PersistableBundle().apply {
                         putBoolean("android.content.extra.IS_SENSITIVE", true)
                     }
@@ -103,8 +108,8 @@ internal fun NotificationProfileControls() {
                 val repository = (context.applicationContext as ElearningApp).container.courseRepository
                 val course = repository.observeCourses("").first().firstOrNull() ?: return@launch
                 NotificationHelper(context).showNewMaterial(course.id,
-                    context.getString(R.string.notification_test_title),
-                    context.getString(R.string.notification_test_body, course.title))
+                    testTitle,
+                    testBody.format(course.title))
             }
         }) { Text(stringResource(R.string.notification_test)) }
     }

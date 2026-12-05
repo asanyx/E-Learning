@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import com.example.elearning.domain.download.DownloadPolicy
 import com.example.elearning.ui.viewmodel.DownloadBatchResult
 import androidx.compose.runtime.Composable
@@ -42,16 +41,19 @@ fun CourseDetailScreen(
     onDownloadCourse: () -> Unit = {},
     onReload: () -> Unit = {}
 ) {
-    val context = LocalContext.current
+    val failedMessage = stringResource(R.string.batch_failed)
+    val countMessage = stringResource(R.string.batch_count)
+    val waitMessage = stringResource(R.string.batch_wait)
+    val doneMessage = stringResource(R.string.batch_done)
     val host = remember { SnackbarHostState() }
-    LaunchedEffect(batchResults, host) {
+    LaunchedEffect(batchResults, host, failedMessage, countMessage, waitMessage, doneMessage) {
         batchResults.collect { result ->
             val message = when {
-                result.failed -> context.getString(R.string.batch_failed, result.count)
-                result.count == 0 -> context.getString(R.string.batch_done)
-                else -> context.getString(R.string.batch_count, result.count)
+                result.failed -> failedMessage.format(result.count)
+                result.count == 0 -> doneMessage
+                else -> countMessage.format(result.count)
             }
-            val hint = if (result.offline && result.count > 0) " " + context.getString(R.string.batch_wait) else ""
+            val hint = if (result.offline && result.count > 0) " " + waitMessage else ""
             host.showSnackbar(message + hint)
         }
     }

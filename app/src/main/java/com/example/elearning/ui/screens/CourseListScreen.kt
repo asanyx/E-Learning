@@ -5,7 +5,6 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import com.example.elearning.data.repository.CatalogSyncResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -34,14 +33,17 @@ fun CourseListScreen(
     results: Flow<CatalogSyncResult> = emptyFlow(),
     snackbar: SnackbarHostState = remember { SnackbarHostState() }
 ) {
-    val context = LocalContext.current
-    LaunchedEffect(results, snackbar, context) {
+    val updatedMessage = stringResource(R.string.catalog_updated)
+    val offlineMessage = stringResource(R.string.catalog_offline)
+    val currentMessage = stringResource(R.string.catalog_current)
+    val errorMessage = stringResource(R.string.catalog_error)
+    LaunchedEffect(results, snackbar, updatedMessage, offlineMessage, currentMessage, errorMessage) {
         results.collect { result ->
             val message = when (result) {
-                is CatalogSyncResult.Updated -> context.getString(R.string.catalog_updated, result.newMaterials.size)
-                CatalogSyncResult.UpToDate -> context.getString(R.string.catalog_current)
-                CatalogSyncResult.Offline -> context.getString(R.string.catalog_offline)
-                is CatalogSyncResult.Error, is CatalogSyncResult.Skipped -> context.getString(R.string.catalog_error)
+                is CatalogSyncResult.Updated -> updatedMessage.format(result.newMaterials.size)
+                CatalogSyncResult.UpToDate -> currentMessage
+                CatalogSyncResult.Offline -> offlineMessage
+                is CatalogSyncResult.Error, is CatalogSyncResult.Skipped -> errorMessage
             }
             snackbar.showSnackbar(message)
         }

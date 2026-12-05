@@ -37,3 +37,7 @@ CatalogApplier.readLocal() odczytuje spójny stan Room. CatalogMerger.diff() por
 4. Po komunikacie „Gotowe” wróć do listy kursów i wybierz „Odśwież katalog”. Pierwsze odświeżenie po publikacji pokaże liczbę materiałów wcześniej nieobecnych na urządzeniu. Ponowne odświeżenie tej samej wersji pokaże „Katalog jest aktualny”.
 
 Aplikacja sprawdza wersję także po uruchomieniu z aktywną sesją i po zalogowaniu. Lokalny seed jest dostępny offline. Numer ostatniej zastosowanej wersji jest wspólny dla kont na urządzeniu. Przyciski publikacji są dostępne tylko w wersji debug, a uprawnienia do zapisu sprawdzają reguły Firestore.
+
+## Trwałość identyfikatorów i wyników
+
+Identyfikatory treści są trwałe. Po usunięciu kursu, materiału, quizu lub pytania nadaj nowej treści nowy identyfikator. Kolejność treści planuj w identyfikatorach materiałów i pytań (np. `m01`, `m02`). Room v1 nie zapisuje pola `order`. Aplikacja odczytuje pytania według ID. Zapytanie o materiały kursu nie zawiera `ORDER BY`, więc ich wyświetlanie według ID nie jest gwarantowane. Wyniki quizów stanowią ewidencję użytkownika. Sam zapis wyniku nie jest dowodem uzyskania oceny.

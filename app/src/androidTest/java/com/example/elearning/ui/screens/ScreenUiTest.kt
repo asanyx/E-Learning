@@ -138,7 +138,7 @@ class ScreenUiTest {
         text("Kotlin").assertExists()
         text("Skrypt").performClick()
         compose.runOnIdle { assertEquals("pdf", opened) }
-        text("Pobieraj tylko przez Wi-Fi").performClick().assertIsOn()
+        text("Pobieraj tylko w sieci bez limitu transferu (np. Wi-Fi)").performClick().assertIsOn()
         text("Usuń z urządzenia").performClick()
         text("Usunąć pobrany plik?").assertIsDisplayed()
         text("Tak").performClick()

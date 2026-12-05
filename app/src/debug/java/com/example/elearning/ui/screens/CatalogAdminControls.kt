@@ -15,10 +15,14 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun CatalogAdminControls(host: SnackbarHostState) {
     val context = LocalContext.current
+    val done = stringResource(R.string.admin_done)
+    val denied = stringResource(R.string.admin_denied)
+    val errorMessage = stringResource(R.string.admin_error)
+    val enqueued = stringResource(R.string.catalog_sync_enqueued)
     if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    fun run(success: Int = R.string.admin_done, operation: suspend () -> Unit) {
+    fun run(success: String = done, operation: suspend () -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
@@ -28,20 +32,20 @@ internal fun CatalogAdminControls(host: SnackbarHostState) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: FirebaseFirestoreException) {
-                if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) R.string.admin_denied
-                else R.string.admin_error
+                if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) denied
+                else errorMessage
             } catch (_: Exception) {
-                R.string.admin_error
+                errorMessage
             } finally {
                 busy = false
             }
-            host.showSnackbar(context.getString(status))
+            host.showSnackbar(status)
         }
     }
     OutlinedButton(enabled = !busy, onClick = { run { DebugCatalogAdmin().uploadSeed() } }) { Text(stringResource(R.string.admin_seed)) }
     OutlinedButton(enabled = !busy, onClick = { run { DebugCatalogAdmin().addExample() } }) { Text(stringResource(R.string.admin_example)) }
     OutlinedButton(enabled = !busy, onClick = {
-        run(R.string.catalog_sync_enqueued) {
+        run(enqueued) {
             (context.applicationContext as ElearningApp).container.catalogSyncScheduler.runNow()
         }
     }) { Text(stringResource(R.string.catalog_sync_now)) }

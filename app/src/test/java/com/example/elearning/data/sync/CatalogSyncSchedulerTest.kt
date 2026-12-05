@@ -11,9 +11,10 @@ class CatalogSyncSchedulerTest {
         val scheduler = object : CatalogSyncScheduler {
             override suspend fun schedulePeriodic() { calls += "schedule" }
             override suspend fun cancelPeriodic() { calls += "cancel" }
+            override suspend fun cancelNow() { calls += "cancelNow" }
             override suspend fun runNow() = error("Nieoczekiwana praca jednorazowa")
         }
         observeCatalogSchedule(flowOf(null, "a", "a", "b", null, null), scheduler)
-        assertEquals(listOf("cancel", "schedule", "schedule", "cancel"), calls)
+        assertEquals(listOf("cancel", "cancelNow", "schedule", "schedule", "cancel", "cancelNow"), calls)
     }
 }

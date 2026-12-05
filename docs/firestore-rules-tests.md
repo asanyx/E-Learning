@@ -38,3 +38,15 @@ W symulacji użyj UID wpisanego w isAdmin() jako „admin”. Użyj przykładów
 | /materials/skrypt | delete | admin | — | Allow |
 | /materials/skrypt | delete | anna | — | Deny |
 | /private/x | get | admin | — | Deny |
+| /catalog/meta | get | anna | — | Allow |
+| /catalog/meta | update | anna | `{"version":2}` | Deny |
+| /catalog/meta | update | admin | `{"version":2}` | Allow |
+| /quizzes/test | get | anna | — | Allow |
+| /quizzes/test | create | admin | Przykładowy quiz | Allow |
+| /quizzes/test | create | admin | Przykładowy quiz z passThresholdPercent=101 | Deny |
+| /questions/p1 | get | anna | — | Allow |
+| /questions/p1 | create | admin | Przykładowe pytanie | Allow |
+| /questions/p1 | create | admin | Dwie odpowiedzi i correctIndex=2 | Deny |
+| /questions/p1 | create | brak | Przykładowe pytanie | Deny |
+| /quizzes | list | anna | — | Allow |
+| /questions | list | brak | — | Deny |
