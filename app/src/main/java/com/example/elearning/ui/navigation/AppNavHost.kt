@@ -1,5 +1,8 @@
 package com.example.elearning.ui.navigation
 
+import android.content.pm.ApplicationInfo
+import com.example.elearning.ui.viewmodel.ProfileViewModel
+import com.example.elearning.ui.viewmodel.ProfileUiState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.res.stringResource
 import com.example.elearning.domain.notifications.DeepLinkAction
@@ -304,7 +307,12 @@ fun AppNavHost(deepLinks: DeepLinkViewModel) {
                 val user = state.user ?: return@composable
                 var name by rememberSaveable(user.uid, user.name) { mutableStateOf(user.name) }
                 val downloads: DownloadsViewModel = viewModel(factory = container.downloadsFactory)
+                val flags = LocalContext.current.applicationInfo.flags
+                val profile = viewModel<ProfileViewModel> {
+                    ProfileViewModel(container.adminRepository, flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
+                }
                 ProfileScreen(
+                    profile = profile.uiState.collectAsStateWithLifecycle(ProfileUiState()).value,
                     downloads = downloads.uiState.collectAsStateWithLifecycle().value,
                     onDownloads = { nav.navigate(Routes.Downloads) { launchSingleTop = true } },
                     user = user,

@@ -39,6 +39,8 @@ import com.example.elearning.data.repository.MaterialRepository
 import com.example.elearning.data.repository.QuizRepository
 import com.example.elearning.data.repository.RoomMaterialRepository
 import com.example.elearning.data.repository.RoomQuizRepository
+import com.example.elearning.data.repository.AdminRepository
+import com.example.elearning.data.repository.FirestoreAdminRepository
 import com.example.elearning.data.repository.AuthRepository
 import com.example.elearning.data.repository.CourseRepository
 import com.example.elearning.data.repository.RoomCourseRepository
@@ -84,6 +86,9 @@ class AppContainer(application: Application) {
     private val remoteResults = FirestoreResultsDataSource()
     val quizResultSyncer = QuizResultSyncer(quizResultRepository, remoteResults)
     val authRepository: AuthRepository by lazy { FirebaseAuthRepository() }
+    val adminRepository: AdminRepository = FirestoreAdminRepository(
+        authRepository.currentUser.map { it?.uid }, applicationScope
+    )
     val catalogSyncScheduler by lazy { WorkManagerCatalogSyncScheduler(WorkManager.getInstance(application)) }
     val notificationHelper = NotificationHelper(application)
     internal val catalogSyncTask by lazy {

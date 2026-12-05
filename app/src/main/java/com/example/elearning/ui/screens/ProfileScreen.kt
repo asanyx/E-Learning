@@ -1,6 +1,7 @@
 package com.example.elearning.ui.screens
 
 import com.example.elearning.domain.download.formatBytes
+import com.example.elearning.ui.viewmodel.ProfileUiState
 import com.example.elearning.ui.viewmodel.DownloadsUiState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +33,8 @@ fun ProfileScreen(
     onSignOut: () -> Unit,
     onBack: () -> Unit,
     downloads: DownloadsUiState = DownloadsUiState(),
-    onDownloads: () -> Unit = {}
+    onDownloads: () -> Unit = {},
+    profile: ProfileUiState = ProfileUiState()
 ) {
     val snackbar = remember { SnackbarHostState() }
     Box(Modifier.fillMaxSize()) {
@@ -68,7 +70,11 @@ fun ProfileScreen(
                             formatBytes(downloads.totalBytes)))
                 }
                 NotificationProfileControls()
-                CatalogAdminControls(snackbar)
+                if (profile.showDevTools) {
+                    Text(stringResource(R.string.profile_dev_tools), style = MaterialTheme.typography.titleMedium)
+                    NotificationDebugControls()
+                    CatalogAdminControls(snackbar)
+                }
                 OutlinedButton(onClick = onSignOut, enabled = !isLoading) {
                     Text(stringResource(R.string.profile_sign_out))
                 }

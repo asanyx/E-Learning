@@ -1,5 +1,6 @@
 package com.example.elearning.ui.screens
 
+import com.example.elearning.ui.viewmodel.ProfileUiState
 import androidx.compose.runtime.*
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -289,5 +290,19 @@ class ScreenUiTest {
         text(user.email).assertExists()
         text("Zapisz").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(true, saved) }
+    }
+
+    @Test fun profileShowsToolsOnlyForDebugAdmin() {
+        val user = AuthUser("1", "Anna", "anna@example.org")
+        var role by mutableStateOf(ProfileUiState())
+        render { ProfileScreen(user, user.name, {}, {}, false, null, null, {}, {}, profile = role) }
+        val tools = listOf(
+            "Narzędzia deweloperskie (debug)", "Skopiuj token FCM", "Wyślij testowe powiadomienie",
+            "Admin: wgraj katalog startowy do Firestore", "Admin: dodaj przykładowy materiał",
+            "Synchronizuj katalog w tle teraz"
+        )
+        tools.forEach { text(it).assertDoesNotExist() }
+        compose.runOnIdle { role = ProfileUiState(isAdmin = true, showDevTools = true) }
+        tools.forEach { text(it).performScrollTo().assertIsDisplayed() }
     }
 }

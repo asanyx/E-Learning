@@ -25,7 +25,7 @@ Przy zapisie wprowadź pola z kolumny JSON. Liczby całkowite, w tym czas w mili
 
 ## Katalog
 
-W symulacji użyj UID wpisanego w isAdmin() jako „admin”. Użyj przykładów z [opisu katalogu](firestore-catalog.md). Powtórz również powyższe przypadki quizResults.
+W testowym projekcie przygotuj dokument `admins/admin` z polem tekstowym `role = "admin"`. Konto `anna` nie ma dokumentu administratora. Użyj przykładów z [opisu katalogu](firestore-catalog.md). Powtórz również powyższe przypadki quizResults.
 
 | Ścieżka | Operacja | UID | Dane lub zmiana | Wynik |
 |---|---|---|---|---|
@@ -50,3 +50,15 @@ W symulacji użyj UID wpisanego w isAdmin() jako „admin”. Użyj przykładów
 | /questions/p1 | create | brak | Przykładowe pytanie | Deny |
 | /quizzes | list | anna | — | Allow |
 | /questions | list | brak | — | Deny |
+
+## Administratorzy
+
+| Ścieżka | Operacja | UID | Dane | Wynik |
+|---|---|---|---|---|
+| /admins/admin | get | admin | — | Allow |
+| /admins/admin | get | anna | — | Deny |
+| /admins/admin | update | admin | `{"role":"admin"}` | Deny |
+| /admins/anna | create | anna | `{"role":"admin"}` | Deny |
+| /admins/admin | delete | admin | — | Deny |
+| /admins | list | admin | — | Deny |
+| /admins/admin | get | brak | — | Deny |

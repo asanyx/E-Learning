@@ -11,7 +11,6 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -79,38 +78,40 @@ internal fun NotificationProfileControls() {
             Toast.makeText(context, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
         }
     }) { Text(stringResource(R.string.notifications_settings)) }
+}
 
-    if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-        val scope = rememberCoroutineScope()
-        val clipLabel = stringResource(R.string.fcm_clip_label)
-        val testTitle = stringResource(R.string.notification_test_title)
-        val testBody = stringResource(R.string.notification_test_body)
-        OutlinedButton(onClick = {
-            scope.launch {
-                val status = try {
-                    val token = FirebaseMessaging.getInstance().token.awaitValue()
-                    val clip = ClipData.newPlainText(clipLabel, token)
-                    clip.description.extras = PersistableBundle().apply {
-                        putBoolean("android.content.extra.IS_SENSITIVE", true)
-                    }
-                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-                    R.string.fcm_copied
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    R.string.fcm_copy_failed
+@Composable
+internal fun NotificationDebugControls() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val clipLabel = stringResource(R.string.fcm_clip_label)
+    val testTitle = stringResource(R.string.notification_test_title)
+    val testBody = stringResource(R.string.notification_test_body)
+    OutlinedButton(onClick = {
+        scope.launch {
+            val status = try {
+                val token = FirebaseMessaging.getInstance().token.awaitValue()
+                val clip = ClipData.newPlainText(clipLabel, token)
+                clip.description.extras = PersistableBundle().apply {
+                    putBoolean("android.content.extra.IS_SENSITIVE", true)
                 }
-                Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
+                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                R.string.fcm_copied
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                R.string.fcm_copy_failed
             }
-        }) { Text(stringResource(R.string.fcm_copy)) }
-        OutlinedButton(onClick = {
-            scope.launch {
-                val repository = (context.applicationContext as ElearningApp).container.courseRepository
-                val course = repository.observeCourses("").first().firstOrNull() ?: return@launch
-                NotificationHelper(context).showNewMaterial(course.id,
-                    testTitle,
-                    testBody.format(course.title))
-            }
-        }) { Text(stringResource(R.string.notification_test)) }
-    }
+            Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
+        }
+    }) { Text(stringResource(R.string.fcm_copy)) }
+    OutlinedButton(onClick = {
+        scope.launch {
+            val repository = (context.applicationContext as ElearningApp).container.courseRepository
+            val course = repository.observeCourses("").first().firstOrNull() ?: return@launch
+            NotificationHelper(context).showNewMaterial(course.id,
+                testTitle,
+                testBody.format(course.title))
+        }
+    }) { Text(stringResource(R.string.notification_test)) }
 }

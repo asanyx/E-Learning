@@ -19,9 +19,16 @@ Katalog składa się z dokumentu wersji i czterech kolekcji najwyższego poziomu
 - Limit wynosi 500 dokumentów na kolekcję. Odczyt prosi o maksymalnie 501, aby wykryć uciętą kolekcję. Przekroczenie limitu, błąd sieci, brak metadanych lub zmiana wersji w czasie pobierania uniemożliwiają zastosowanie częściowego odczytu. Odczyt katalogu wymaga odpowiedzi serwera.
 - Walidator raportuje kolekcję, ID i powód odrzucenia. Do logu trafia wyłącznie liczba pominiętych dokumentów. Identyfikatory dokumentów pominiętych przy mapowaniu lub odrzuconych przez walidator nadal potwierdzają obecność dokumentu w danej kolekcji. Aplikacja zachowuje jego lokalną wersję wraz ze stanem pobrania. Jeśli kurs jest niepoprawny, zachowuje również jego lokalne materiały, quizy i pytania. Gdy dokument dziecka nadal istnieje, lecz jego zdalny rodzic zniknął, aplikacja zachowuje lokalnych przodków potrzebnych temu dziecku ze względu na kaskadowe usuwanie w Room. Ponad połowa odrzuceń, licząc również błędy mapowania, blokuje zapis. Brak poprawnych kursów również blokuje zapis.
 
+## Administratorzy
+
+1. W Firebase Console otwórz **Authentication → Users** i skopiuj UID konta.
+2. W **Firestore Database → Data** utwórz w kolekcji `admins` dokument o ID równym temu UID. Dodaj pole tekstowe `role` o wartości `admin`. O uprawnieniach decyduje istnienie dokumentu.
+3. Przy wdrożeniu **najpierw utwórz dokument `admins/<uid>`, dopiero potem opublikuj nowe reguły**.
+4. Aby odebrać uprawnienia, usuń dokument. Aplikacja odświeża widoczność narzędzi po ponownym zalogowaniu lub uruchomieniu procesu.
+
 ## Uprawnienia i publikacja wersji
 
-Zalogowani mogą czytać katalog. Tylko UID z listy isAdmin() może tworzyć, zmieniać i usuwać dokumenty katalogowe. Przed użyciem zastąp REPLACE_WITH_ADMIN_UID identyfikatorem administratora w regułach swojego projektu. Reguły wyników quizów pozostają ograniczone do właściciela.
+Zalogowani mogą czytać katalog. Tylko użytkownik z dokumentem `admins/<uid>` może tworzyć, zmieniać i usuwać dokumenty katalogowe. Reguły wyników quizów pozostają ograniczone do właściciela.
 
 Przy pierwszej publikacji ustaw version na 1. Każdą kolejną zmianę kursów, materiałów, quizów lub pytań, również usunięcie, publikuj atomowo z kolejną, większą wersją w catalog/meta. Po udanym zastosowaniu zmian aplikacja zapisuje wersję również wtedy, gdy pominęła część dokumentów. Poprawkę takiego dokumentu opublikuj razem ze zwiększeniem `catalog/meta.version`, aby zwykła synchronizacja pobrała ją ponownie. Czytnik sprawdza wersję przed i po odczycie czterech kolekcji. Rozłożenie jednej publikacji na niezależne zapisy w konsoli może odsłonić stan pośredni z tą samą wersją. Przykłady pojedynczych dokumentów służą do symulacji reguł.
 
@@ -31,7 +38,7 @@ CatalogApplier.readLocal() odczytuje spójny stan Room. CatalogMerger.diff() por
 
 ## Narzędzia administratora (debug)
 
-1. W regułach projektu wpisz UID konta administratora w miejscu REPLACE_WITH_ADMIN_UID i opublikuj reguły. Zaloguj się na to konto w aplikacji debug.
+1. Wykonaj kroki z sekcji „Administratorzy”. Zaloguj się na to konto w aplikacji debug.
 2. W profilu wybierz „Admin: wgraj katalog startowy do Firestore”. Operacja zapisuje dokumenty z SeedData pod stałymi ID i zwiększa wersję w ostatniej partii. Pozostałe dokumenty katalogu zostają zachowane. Obecny seed wraz z wersją mieści się w jednej atomowej partii.
 3. Wybierz „Admin: dodaj przykładowy materiał”. Pierwszy kurs według ID otrzyma nową lekcję TEXT za ostatnią pozycją tego kursu. Dokument i nowa wersja są zatwierdzane razem. Jeśli inny administrator opublikuje zmianę w trakcie przygotowania lekcji, ponów operację.
 4. Po komunikacie „Gotowe” wróć do listy kursów i wybierz „Odśwież katalog”. Pierwsze odświeżenie po publikacji pokaże liczbę materiałów wcześniej nieobecnych na urządzeniu. Ponowne odświeżenie tej samej wersji pokaże „Katalog jest aktualny”.

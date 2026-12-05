@@ -164,4 +164,5 @@
     <string name="reset_success">Jeśli konto o tym adresie istnieje, wysłaliśmy wiadomość z linkiem do zmiany hasła. Sprawdź także folder Spam.</string>
     <string name="reset_login">Wróć do logowania</string>
     <string name="auth_too_many_requests">Zbyt wiele prób. Spróbuj ponownie za kilka minut.</string>
+    <string name="profile_dev_tools">Narzędzia deweloperskie (debug)</string>
 </resources>
