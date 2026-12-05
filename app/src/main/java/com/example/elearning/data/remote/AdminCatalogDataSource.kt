@@ -17,6 +17,7 @@ sealed interface AdminResult<out T> {
 interface AdminCatalogDataSource {
     suspend fun apply(plan: CatalogWritePlan): AdminResult<Unit>
     suspend fun deletionPlan(courseId: String): AdminResult<CatalogWritePlan>
+    suspend fun questionIds(quizId: String): AdminResult<List<String>>
     suspend fun orders(courseId: String): AdminResult<Map<String, Int>>
 }
 
@@ -36,6 +37,8 @@ class FirestoreAdminCatalogDataSource(private val db: FirebaseFirestore = Fireba
 
     private suspend fun children(collection: String, field: String, id: String) =
         db.collection(collection).whereEqualTo(field, id).get(Source.SERVER).awaitValue().documents
+
+    override suspend fun questionIds(quizId: String) = request { children("questions", "quizId", quizId).map { it.id } }
 
     override suspend fun orders(courseId: String) = request {
         children("materials", "courseId", courseId).associate { it.id to Math.toIntExact(requireNotNull(it.getLong("order"))) }

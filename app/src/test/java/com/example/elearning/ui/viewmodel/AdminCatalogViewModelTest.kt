@@ -28,7 +28,7 @@ class AdminCatalogViewModelTest {
     }
 
     private fun TestScope.open(courses: CourseRepository = FakeCourseRepository()) {
-        model = AdminCatalogViewModel(null, courses, FakeMaterialRepository(), "user", f.repo, backgroundScope)
+        model = AdminCatalogViewModel(null, courses, FakeMaterialRepository(), "user", f.repo, backgroundScope, FakeQuizRepository())
     }
 
     @Test fun doubleTapStartsOneApplicationScopedWrite() = runTest {

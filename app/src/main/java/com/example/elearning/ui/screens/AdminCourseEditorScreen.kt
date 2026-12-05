@@ -1,5 +1,6 @@
 package com.example.elearning.ui.screens
 
+import com.example.elearning.data.repository.AdminQuizRow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -18,7 +19,7 @@ import com.example.elearning.domain.model.*
 import com.example.platformaELearningowa.R
 
 @Composable
-private fun Field(value: String, change: (String) -> Unit, label: Int, error: Int?, enabled: Boolean, lines: Int = 1) {
+internal fun Field(value: String, change: (String) -> Unit, label: Int, error: Int?, enabled: Boolean, lines: Int = 1) {
     OutlinedTextField(value, change, Modifier.fillMaxWidth(), enabled = enabled,
         label = { Text(stringResource(label)) }, singleLine = lines == 1, minLines = lines,
         isError = error != null, supportingText = error?.let { { Text(stringResource(it)) } })
@@ -34,7 +35,10 @@ private val MaterialType.label get() = when (this) {
 fun AdminCourseEditorScreen(courseId: String?, course: Course?, categories: List<String>, materials: List<Material>,
     saving: Boolean, materialSaved: Boolean, saveCourse: (CourseDraft) -> Unit, saveMaterial: (MaterialDraft) -> Unit,
     deleteCourse: (String) -> Unit, deleteMaterial: (String) -> Unit, back: () -> Unit, consumeMaterialSave: () -> Unit,
-    snackbar: SnackbarHostState = remember { SnackbarHostState() }) {
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    quizzes: List<AdminQuizRow> = emptyList(),
+    openQuiz: (String?) -> Unit = {}, deleteQuiz: (String) -> Unit = {}) {
+    var quizToDelete by rememberSaveable { mutableStateOf<String?>(null) }
     var title by rememberSaveable { mutableStateOf(course?.title.orEmpty()) }
     var description by rememberSaveable { mutableStateOf(course?.description.orEmpty()) }
     var category by rememberSaveable { mutableStateOf(course?.category.orEmpty()) }
@@ -79,8 +83,25 @@ fun AdminCourseEditorScreen(courseId: String?, course: Course?, categories: List
                     AdminButton(R.string.admin_delete, !saving) { deleteMaterial(item.id) }
                 }
             }
+            Text(stringResource(R.string.detail_quizzes), style = MaterialTheme.typography.titleLarge)
+            AdminButton(R.string.a3_add_quiz, !saving) { openQuiz(null) }
+            quizzes.forEach { quiz ->
+                Text(quiz.title, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.a3_threshold, quiz.passThresholdPercent))
+                Text(stringResource(R.string.a3_count, quiz.questionCount))
+                Row {
+                    AdminButton(R.string.admin_edit, !saving) { openQuiz(quiz.id) }
+                    AdminButton(R.string.admin_delete, !saving) { quizToDelete = quiz.id }
+                }
+            }
             AdminButton(R.string.admin_delete_course, !saving) { confirm = true }
         }
+    }
+    quizzes.find { it.id == quizToDelete }?.let { quiz ->
+        AlertDialog(onDismissRequest = { quizToDelete = null },
+            title = { Text(stringResource(R.string.a3_confirm_delete, quiz.title)) },
+            confirmButton = { AdminButton(R.string.admin_delete, !saving) { quizToDelete = null; deleteQuiz(quiz.id) } },
+            dismissButton = { AdminButton(R.string.cancel_download) { quizToDelete = null } })
     }
     if (confirm && courseId != null) AlertDialog(onDismissRequest = { confirm = false },
         title = { Text(stringResource(R.string.admin_delete_course)) }, text = { Text(stringResource(R.string.admin_confirm)) },

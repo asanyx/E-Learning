@@ -85,6 +85,24 @@ class AdminCatalogRepository(
         }
     }
 
+    private suspend fun quizPlan(quizId: String?, plan: (List<String>) -> CatalogWritePlan): AdminResult<CatalogWritePlan> {
+        if (quizId == null) return AdminResult.Success(plan(emptyList()))
+        return when (val ids = remote.questionIds(quizId)) {
+            is AdminResult.Success -> AdminResult.Success(plan(ids.value))
+            is AdminResult.Failure -> ids
+            is AdminResult.Invalid -> ids
+        }
+    }
+
+    suspend fun saveQuiz(quiz: QuizDraft, questions: List<QuestionDraft>) =
+        write(AdminDraftValidator.validateQuiz(quiz, questions)) {
+            quizPlan(quiz.id) { planQuizSave(quiz, questions, it) }
+        }
+
+    suspend fun deleteQuiz(quizId: String) = write(idErrors(quizId)) {
+        quizPlan(quizId) { planQuizDelete(quizId, it) }
+    }
+
     private fun idErrors(id: String) = if (idPattern.matches(id)) emptyList() else listOf(DraftError.ID)
 
     suspend fun deleteCourse(id: String) = write(idErrors(id)) { remote.deletionPlan(id) }

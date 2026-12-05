@@ -1,5 +1,6 @@
 package com.example.elearning.data.local.dao
 
+import com.example.elearning.data.repository.AdminQuizRow
 import androidx.room.Dao
 import androidx.room.Upsert
 import androidx.room.Query
@@ -9,6 +10,11 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface QuizDao {
+    @Query("""SELECT q.id, q.title, q.passThresholdPercent, COUNT(p.id) AS questionCount
+        FROM quizzes q LEFT JOIN questions p ON p.quizId = q.id
+        WHERE q.courseId = :courseId GROUP BY q.id ORDER BY q.id""")
+    fun observeAdminQuizzes(courseId: String): Flow<List<AdminQuizRow>>
+
     @Query("SELECT * FROM quizzes")
     fun observeAll(): Flow<List<QuizEntity>>
 

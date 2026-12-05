@@ -37,10 +37,26 @@ class AdminDraftsTest {
     }
 
     @Test fun generatedIdsFitFirestorePaths() {
-        val ids = List(2000) { generateId("course_") }
-        assertTrue(ids.all { it.matches(Regex("course_[a-zA-Z0-9]{10}")) })
+        var millis = 100L
+        val generator = SortableIdGenerator { millis }
+        val ids = List(10_000) { generator.next("course_") }
+        millis++
+        assertTrue(generator.next("course_") > ids.last())
+        assertEquals(ids.sorted(), ids)
+        assertTrue(ids.all { it.matches(Regex("course_[a-z0-9]{17}")) })
         assertEquals(ids.size, ids.distinct().size)
-        assertEquals(64, generateId("a".repeat(54)).length)
+        assertEquals(64, generateId("a".repeat(47)).length)
+    }
+
+    @Test fun timePartUsesFixedWidthAcrossBase36Boundary() {
+        var millis = 35L
+        val ids = SortableIdGenerator { millis }
+        val before = ids.next("q_")
+        millis++
+        val after = ids.next("q_")
+        assertTrue(after > before)
+        assertEquals("z".padStart(13, '0'), before.removePrefix("q_").dropLast(4))
+        assertEquals("10".padStart(13, '0'), after.removePrefix("q_").dropLast(4))
     }
 
     @Test fun plansUseExactFieldsAndDeleteChildrenFirst() {

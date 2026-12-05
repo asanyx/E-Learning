@@ -36,6 +36,12 @@ internal class AdminFixture : AdminCatalogDataSource, CatalogSync, AdminReposito
             }
         })
     }
+    var questionRead: AdminResult<List<String>> = AdminResult.Success(listOf("old"))
+    val questionQueries = mutableListOf<String>()
+    override suspend fun questionIds(quizId: String): AdminResult<List<String>> {
+        questionQueries.add(quizId)
+        return questionRead
+    }
     override suspend fun orders(courseId: String) = AdminResult.Success(mapOf("b" to 17))
     override suspend fun sync(force: Boolean): CatalogSyncResult {
         forced.add(force)
@@ -45,6 +51,34 @@ internal class AdminFixture : AdminCatalogDataSource, CatalogSync, AdminReposito
 
 class AdminCatalogRepositoryTest {
     private val f = AdminFixture()
+
+    private val quiz = QuizDraft("z", "c", "Quiz", 60)
+    private val questions = listOf(QuestionDraft(null, "?", listOf("x", "y"), 0))
+
+    @Test fun quizRoleValidationAndFailures() = runTest {
+        f.isAdmin.value = false
+        assertEquals(AdminResult.Failure(AdminError.NO_PERMISSION), f.repo.saveQuiz(quiz, questions))
+        assertEquals(AdminResult.Failure(AdminError.NO_PERMISSION), f.repo.deleteQuiz("z"))
+        f.isAdmin.value = true
+        assertTrue(f.repo.saveQuiz(quiz, emptyList()) is AdminResult.Invalid)
+        assertTrue(f.questionQueries.isEmpty())
+        f.questionRead = AdminResult.Failure(AdminError.NETWORK)
+        assertEquals(f.questionRead, f.repo.deleteQuiz("z"))
+        assertTrue(f.plans.isEmpty())
+        f.applied = AdminResult.Failure(AdminError.NETWORK)
+        assertEquals(f.applied, f.repo.saveQuiz(quiz.copy(id = null), questions))
+        assertTrue(f.forced.isEmpty())
+    }
+
+    @Test fun quizWritesForceSyncAndReturnQuizId() = runTest {
+        val receipt = f.repo.saveQuiz(quiz, questions) as AdminResult.Success
+        assertEquals("z", receipt.value.id)
+        assertTrue(f.plans.single().ops.contains(WriteOp(WriteKind.Delete, "questions", "old")))
+        f.repo.deleteQuiz("z")
+        assertEquals(planQuizDelete("z", listOf("old")), f.plans.last())
+        assertEquals(listOf("z", "z"), f.questionQueries)
+        assertEquals(listOf(true, true), f.forced)
+    }
 
     @Test fun publishingOverwritesStableIdsAndRefreshesAfterEachCommit() = runTest {
         f.local = LocalCatalog(courses = listOf(RemoteCourse("c", "Kurs", "", "Nauka")))

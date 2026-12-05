@@ -206,4 +206,24 @@
     <string name="publish_and_save">Opublikuj i zapisz</string>
     <string name="save_without_publish">Zapisz bez publikacji</string>
     <string name="publish_summary">Kursy %1$d · Materiały %2$d · Quizy %3$d · Pytania %4$d · Pominięte %5$d</string>
+    <string name="a3_add_quiz">Dodaj quiz</string>
+    <string name="a3_threshold">Próg zaliczenia: %1$d%%</string>
+    <string name="a3_count">Pytania: %1$d</string>
+    <string name="a3_confirm_delete">Usunąć quiz „%1$s” wraz z pytaniami?</string>
+    <string name="a3_err_questions">Liczba pytań musi wynosić od 1 do 100</string>
+    <string name="a3_err_question">Popraw treść pytania i opcje odpowiedzi</string>
+    <string name="a3_add_question">Dodaj pytanie</string>
+    <string name="a3_save_quiz">Zapisz quiz</string>
+    <string name="a3_discard">Odrzucić zmiany?</string>
+    <string name="a3_discard_action">Odrzuć</string>
+    <string name="a3_question">Edycja pytania</string>
+    <string name="a3_question_text">Treść pytania</string>
+    <string name="a3_err_text">Wpisz pytanie (1–500 znaków)</string>
+    <string name="a3_option">Opcja %1$d</string>
+    <string name="a3_select">Wybierz opcję %1$d jako poprawną</string>
+    <string name="a3_err_option">Wpisz odpowiedź (1–200 znaków)</string>
+    <string name="a3_remove_option">Usuń opcję</string>
+    <string name="a3_err_options">Liczba opcji musi wynosić od 2 do 6</string>
+    <string name="a3_err_correct">Wybierz poprawną odpowiedź</string>
+    <string name="a3_add_option">Dodaj opcję</string>
 </resources>

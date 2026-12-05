@@ -51,7 +51,7 @@ Identyfikatory treści są trwałe. Po usunięciu kursu, materiału, quizu lub p
 
 ## Panel administratora
 
-W profilu osoby z uprawnieniami administratora znajduje się „Panel administratora”. Pokazuje kursy z Room. Można utworzyć kurs, zmienić jego tytuł, opis i kategorię, a po zapisaniu dodawać, edytować i usuwać materiały. Materiał tekstowy zawiera treść lekcji, a PDF i wideo wymagają adresu HTTPS. Edycja quizów i pytań należy do A3.
+W profilu osoby z uprawnieniami administratora znajduje się „Panel administratora”. Pokazuje kursy z Room. Można utworzyć kurs, zmienić jego tytuł, opis i kategorię, a po zapisaniu dodawać, edytować i usuwać materiały. Materiał tekstowy zawiera treść lekcji, a PDF i wideo wymagają adresu HTTPS.
 
 Każda partia Firestore mieści do 399 operacji na dokumentach katalogu. Ostatnią operacją jest atomowe zwiększenie `catalog/meta.version` o jeden. Po zatwierdzeniu wszystkich partii aplikacja wymusza synchronizację Room. Jeśli odświeżenie się nie powiedzie, panel informuje o zapisaniu zmian na serwerze. Istniejące zabezpieczenie synchronizacji odrzuca pusty katalog, więc usunięcie ostatniego kursu może pozostawić lokalną kopię do czasu opublikowania kolejnego kursu.
 
@@ -68,3 +68,9 @@ Przed zapisem kursu lub materiału panel sprawdza metadane na serwerze. Jeśli d
 Przycisk „Opublikuj katalog lokalny w Firestore” wysyła po potwierdzeniu aktualne kursy, materiały, quizy i pytania z Room. Materiały w kursie i pytania w quizie otrzymują pozycje od 1 według lokalnej kolejności po ID. Walidator pomija błędne rekordy. Snackbar podaje liczbę zapisów każdego typu i liczbę pominiętych rekordów.
 
 Każda zatwierdzona partia zawiera do 399 dokumentów treści oraz zwiększenie wersji. Publikacja pustego katalogu zapisuje samą wersję. Jeżeli późniejsza partia zawiedzie, wcześniejsze pozostają w Firestore. Ponowienie nadpisuje dokumenty o tych samych ID. Po powodzeniu wszystkich partii aplikacja wymusza synchronizację.
+
+### Edytor quizów i kolejność pytań
+
+W zapisanym kursie sekcja „Quizy” pokazuje tytuł, próg i liczbę pytań. Edytor pobiera szkic z Room. Można zapisać od 1 do 100 pytań z jedną poprawną odpowiedzią i od 2 do 6 opcji. W starszym pytaniu z 7–8 opcjami trzeba zmniejszyć ich liczbę przed zapisem. „Zapisz quiz” zapisuje quiz, pytania z polem `order` liczonym od 1 i usunięcia względem pytań pobranych z Firestore. Usunięcie quizu obejmuje jego pytania.
+
+Nowe kursy, materiały, quizy i pytania otrzymują ID z prefiksem typu, 13 znakami czasu w milisekundach w base36 i 4 znakami losowego sufiksu. W obrębie procesu kolejne ID o tym samym prefiksie rosną także w tej samej milisekundzie. Starsze ID pozostają bez migracji. Room v1 odczytuje pytania według ID, więc ich pozycja względem starszych lub utworzonych na innym urządzeniu wynika z porównania identyfikatorów. Edytor nie oferuje przestawiania pytań.

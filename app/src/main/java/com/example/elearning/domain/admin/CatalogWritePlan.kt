@@ -31,3 +31,23 @@ fun CatalogWritePlan.batches(): List<List<WriteOp>> =
     chunkOps(ops, if (bumpVersion) 399 else 400).ifEmpty {
         if (bumpVersion) listOf(emptyList()) else emptyList()
     }
+
+fun planQuizSave(quiz: QuizDraft, questions: List<QuestionDraft>, existingQuestionIds: List<String>): CatalogWritePlan {
+    val quizId = quiz.id ?: generateId("z_")
+    val kept = questions.mapNotNull { it.id }.toSet()
+    return CatalogWritePlan(buildList {
+        questions.forEachIndexed { index, question ->
+            add(WriteOp(WriteKind.Set, "questions", question.id ?: generateId("q_"), mapOf(
+                "quizId" to quizId, "text" to question.text.trim(), "options" to question.options.map(String::trim),
+                "correctIndex" to question.correctIndex, "order" to index + 1)))
+        }
+        existingQuestionIds.filterNot(kept::contains).forEach { add(WriteOp(WriteKind.Delete, "questions", it)) }
+        add(WriteOp(WriteKind.Set, "quizzes", quizId, mapOf("courseId" to quiz.courseId,
+            "title" to quiz.title.trim(), "passThresholdPercent" to quiz.passThresholdPercent)))
+    })
+}
+
+fun planQuizDelete(quizId: String, questionIds: List<String>) = CatalogWritePlan(buildList {
+    questionIds.forEach { add(WriteOp(WriteKind.Delete, "questions", it)) }
+    add(WriteOp(WriteKind.Delete, "quizzes", quizId))
+})

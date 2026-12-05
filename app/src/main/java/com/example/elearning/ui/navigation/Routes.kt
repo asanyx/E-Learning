@@ -4,6 +4,10 @@ import android.net.Uri
 
 object Routes {
     const val Admin = "admin"
+    const val AdminQuiz = "admin/quiz/{quizId}?courseId={courseId}&existing={existing}"
+    fun adminQuiz(courseId: String, quizId: String?) =
+        "admin/quiz/${quizId ?: "new"}?courseId=$courseId&existing=${quizId != null}"
+
     const val AdminCourse = "admin/course/{courseId}?existing={existing}"
     fun adminCourse(id: String) = "admin/course/$id" + if (id == "new") "?existing=true" else ""
 

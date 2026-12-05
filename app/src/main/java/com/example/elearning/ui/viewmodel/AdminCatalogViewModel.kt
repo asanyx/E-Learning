@@ -17,15 +17,16 @@ import kotlinx.coroutines.launch
 
 data class AdminCatalogState(
     val loading: Boolean = true, val loadError: Boolean = false,
-    val courses: List<Course> = emptyList(), val materials: List<Material> = emptyList()
+    val courses: List<Course> = emptyList(), val materials: List<Material> = emptyList(),
+    val quizzes: List<AdminQuizRow> = emptyList()
 )
 
-enum class AdminAction { PUBLISH, COURSE_SAVE, COURSE_DELETE, MATERIAL_SAVE, MATERIAL_DELETE }
+enum class AdminAction { PUBLISH, COURSE_SAVE, COURSE_DELETE, MATERIAL_SAVE, MATERIAL_DELETE, QUIZ_DELETE }
 data class AdminCompletion(val action: AdminAction, val result: AdminResult<AdminReceipt>)
 
 class AdminCatalogViewModel(
     initialId: String?, courses: CourseRepository, materials: MaterialRepository, uid: String,
-    private val repository: AdminCatalogRepository, private val applicationScope: CoroutineScope
+    private val repository: AdminCatalogRepository, private val applicationScope: CoroutineScope, quizzes: QuizRepository
 ) : ViewModel() {
     private val selected = MutableStateFlow(initialId)
     val courseId = selected.asStateFlow()
@@ -38,8 +39,9 @@ class AdminCatalogViewModel(
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val state = combine(selected, reloads) { id, _ -> id }.flatMapLatest { id ->
         val rows = if (id == null) flowOf(emptyList()) else materials.observeMaterials(id, uid)
-        combine(courses.observeCourses(""), rows) { list, children ->
-            AdminCatalogState(loading = false, courses = list, materials = children.sortedBy { it.id })
+        val quizRows = if (id == null) flowOf(emptyList()) else quizzes.observeAdminQuizzes(id)
+        combine(courses.observeCourses(""), rows, quizRows) { list, children, quizList ->
+            AdminCatalogState(loading = false, courses = list, materials = children.sortedBy { it.id }, quizzes = quizList)
         }.onStart { emit(AdminCatalogState()) }
             .catch { emit(AdminCatalogState(loading = false, loadError = true)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AdminCatalogState())
@@ -96,5 +98,6 @@ class AdminCatalogViewModel(
     fun saveCourse(draft: CourseDraft) = submit(AdminAction.COURSE_SAVE) { repository.saveCourse(draft) }
     fun saveMaterial(draft: MaterialDraft) = submit(AdminAction.MATERIAL_SAVE) { repository.saveMaterial(draft) }
     fun deleteCourse(id: String) = submit(AdminAction.COURSE_DELETE) { repository.deleteCourse(id) }
+    fun deleteQuiz(id: String) = submit(AdminAction.QUIZ_DELETE) { repository.deleteQuiz(id) }
     fun deleteMaterial(id: String) = submit(AdminAction.MATERIAL_DELETE) { repository.deleteMaterial(id) }
 }

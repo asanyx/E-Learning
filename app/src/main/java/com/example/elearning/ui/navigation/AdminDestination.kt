@@ -36,12 +36,28 @@ internal fun AdminDestination(container: AppContainer, uid: String?, nav: NavHos
         LaunchedEffect(Unit) { back() }
         return
     }
+    val quizId = entry.arguments?.getString("quizId")
+    if (quizId != null) {
+        val existing = entry.arguments?.getBoolean("existing") == true
+        val quizModel = viewModel<AdminQuizViewModel>(key = uid) {
+            AdminQuizViewModel(quizId.takeUnless { it == "new" && !existing },
+                requireNotNull(entry.arguments?.getString("courseId")), container.quizRepository,
+                container.adminCatalog, container.applicationScope)
+        }
+        QuizEditorDestination(quizModel, back) { notice ->
+            if (nav.currentBackStackEntry == entry) {
+                nav.previousBackStackEntry?.savedStateHandle?.set("quizNotice", notice)
+                back()
+            }
+        }
+        return
+    }
     val initialId = entry.arguments?.getString("courseId")?.takeUnless {
         it == "new" && entry.arguments?.getBoolean("existing") != true
     }
     val model = viewModel<AdminCatalogViewModel>(key = uid) {
         AdminCatalogViewModel(initialId, container.courseRepository, container.materialRepository, uid,
-            container.adminCatalog, container.applicationScope)
+            container.adminCatalog, container.applicationScope, container.quizRepository)
     }
     val state by model.state.collectAsStateWithLifecycle()
     val saving by model.saving.collectAsStateWithLifecycle()
@@ -85,6 +101,14 @@ internal fun AdminDestination(container: AppContainer, uid: String?, nav: NavHos
         }
         return
     }
+    val quizNotice by entry.savedStateHandle.getStateFlow("quizNotice", 0).collectAsStateWithLifecycle()
+    if (quizNotice != 0) {
+        val notice = stringResource(quizNotice)
+        LaunchedEffect(quizNotice) {
+            scope.launch { snackbar.showSnackbar(notice) }
+            entry.savedStateHandle["quizNotice"] = 0
+        }
+    }
     val warning by model.warning.collectAsStateWithLifecycle()
     val id by model.courseId.collectAsStateWithLifecycle()
     val materialSaved = finished?.action == AdminAction.MATERIAL_SAVE && result is AdminResult.Success
@@ -106,9 +130,44 @@ internal fun AdminDestination(container: AppContainer, uid: String?, nav: NavHos
             }
             else -> AdminCourseEditorScreen(id, course, state.courses.map { it.category }.distinct(),
                 state.materials, saving, materialSaved, model::saveCourse, model::saveMaterial,
-                model::deleteCourse, model::deleteMaterial, back, model::consume, snackbar)
+                model::deleteCourse, model::deleteMaterial, back, model::consume, snackbar,
+                state.quizzes, { quizId ->
+                    if (nav.currentBackStackEntry == entry) nav.navigate(Routes.adminQuiz(requireNotNull(id), quizId)) {
+                        launchSingleTop = true
+                    }
+                }, model::deleteQuiz)
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
     warning?.let { answer -> FirstSaveWarning { answer.complete(it) } }
+}
+
+@Composable
+private fun QuizEditorDestination(model: AdminQuizViewModel, back: () -> Unit, finish: (Int) -> Unit) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val requestBack = { if (model.requestBack()) back() }
+    BackHandler(onBack = requestBack)
+    val result = state.result
+    val error = stringResource(when ((result as? AdminResult.Failure)?.error) {
+        AdminError.NETWORK -> R.string.admin_network
+        AdminError.NO_PERMISSION -> R.string.admin_permission
+        else -> R.string.admin_write_error
+    })
+    LaunchedEffect(state.missing, result) {
+        when {
+            state.missing -> finish(R.string.quiz_missing)
+            result is AdminResult.Success -> finish(if (result.value.syncPending) R.string.admin_pending else R.string.admin_saved)
+            result != null -> {
+                model.consume()
+                scope.launch { snackbar.showSnackbar(error) }
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        AdminQuizEditorScreen(state, model::edit, model::save, requestBack,
+            { if (model.confirmDiscard()) back() }, model::keepEditing, model::reload)
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
 }

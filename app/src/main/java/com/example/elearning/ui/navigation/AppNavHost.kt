@@ -312,6 +312,10 @@ fun AppNavHost(deepLinks: DeepLinkViewModel) {
             })) { editor ->
                 AdminDestination(container, state.user?.uid, nav, editor, editor = true)
             }
+            composable(Routes.AdminQuiz, arguments = listOf(
+                navArgument("courseId") { type = NavType.StringType },
+                navArgument("existing") { type = NavType.BoolType; defaultValue = false }
+            )) { entry -> AdminDestination(container, state.user?.uid, nav, entry, editor = true) }
             composable(Routes.Profile) {
                 val user = state.user ?: return@composable
                 var name by rememberSaveable(user.uid, user.name) { mutableStateOf(user.name) }
